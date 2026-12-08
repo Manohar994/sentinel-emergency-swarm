@@ -1,12 +1,13 @@
-import type { DatabaseAdapter } from "./adapter.js";
+import type { DatabaseAdapter, WriteOperation } from "./adapter.js";
 
 /**
  * In-memory development DatabaseAdapter.
  * Intended strictly for local development and automated testing with zero external credentials.
+ * Data lives only in process memory and is lost on restart.
  */
 export class InMemoryDatabaseAdapter implements DatabaseAdapter {
   public readonly kind = "memory" as const;
-  private readonly store = new Map<string, Map<string, unknown>>();
+  private store = new Map<string, Map<string, unknown>>();
 
   async ping(): Promise<boolean> {
     return true;
@@ -21,12 +22,7 @@ export class InMemoryDatabaseAdapter implements DatabaseAdapter {
   }
 
   async set<T>(collection: string, id: string, value: T): Promise<void> {
-    let bucket = this.store.get(collection);
-    if (!bucket) {
-      bucket = new Map<string, unknown>();
-      this.store.set(collection, bucket);
-    }
-    bucket.set(id, structuredClone(value));
+    this.bucket(this.store, collection).set(id, structuredClone(value));
   }
 
   async list<T>(collection: string): Promise<T[]> {
@@ -43,5 +39,28 @@ export class InMemoryDatabaseAdapter implements DatabaseAdapter {
       return false;
     }
     return bucket.delete(id);
+  }
+
+  async commit(operations: WriteOperation[]): Promise<void> {
+    // Stage on a copy, then swap: a failure part-way through leaves the store untouched.
+    const staged = new Map<string, Map<string, unknown>>();
+    for (const [name, bucket] of this.store) staged.set(name, new Map(bucket));
+    for (const op of operations) {
+      if (op.type === "set") {
+        this.bucket(staged, op.collection).set(op.id, structuredClone(op.value));
+      } else {
+        staged.get(op.collection)?.delete(op.id);
+      }
+    }
+    this.store = staged;
+  }
+
+  private bucket(root: Map<string, Map<string, unknown>>, collection: string): Map<string, unknown> {
+    let bucket = root.get(collection);
+    if (!bucket) {
+      bucket = new Map<string, unknown>();
+      root.set(collection, bucket);
+    }
+    return bucket;
   }
 }

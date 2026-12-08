@@ -1,0 +1,92 @@
+import type { DashboardSnapshot } from "@sentinel/shared";
+import { Badge, Card, EmptyState, StatTile } from "./ui";
+import { PRIORITY_STYLE, SEVERITY_STYLE, priorityLabel, resourceLabel } from "../lib/format";
+import { RunChanges } from "./RunChanges";
+
+const PLAN_STATUS = {
+  stable: { label: "Stable", className: "bg-emerald-500/15 text-emerald-300 ring-emerald-500/40", icon: "✓" },
+  strained: { label: "Strained", className: "bg-amber-400/15 text-amber-200 ring-amber-400/40", icon: "!" },
+  critical_gaps: { label: "Critical gaps", className: "bg-red-500/15 text-red-300 ring-red-500/40", icon: "▲" },
+} as const;
+
+export function Overview({ snapshot }: { snapshot: DashboardSnapshot }) {
+  const { stats, state, latestRun } = snapshot;
+  const plan = state.plan;
+  const status = plan ? PLAN_STATUS[plan.status] : null;
+  return (
+    <div className="space-y-6">
+      <Card
+        id="response-status"
+        title="Overall response status"
+        subtitle={plan ? `Coordinated plan from ${plan.generatedInRun}` : "No plan yet"}
+        actions={status && <Badge className={status.className}><span aria-hidden>{status.icon}</span>{status.label}</Badge>}
+      >
+        <p className="text-base text-slate-100">{plan?.headline ?? "Awaiting first assessment."}</p>
+        {plan && plan.totalUnmet.length > 0 && (
+          <p className="mt-2 text-sm text-amber-200">
+            Unmet demand: {plan.totalUnmet.map((u) => `${u.quantity} ${resourceLabel(u.category).toLowerCase()}`).join(", ")}
+          </p>
+        )}
+      </Card>
+
+      <dl className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        <StatTile label="Active incidents" value={stats.activeIncidents} />
+        <StatTile label="Critical incidents" value={stats.criticalIncidents} tone={stats.criticalIncidents ? "critical" : "default"} />
+        <StatTile label="Available units" value={stats.availableUnits} hint={`${stats.unavailableUnits} unavailable`} />
+        <StatTile label="Allocated units" value={stats.allocatedUnits} />
+        <StatTile label="Unmet units" value={stats.unmetUnits} tone={stats.unmetUnits ? "warning" : "good"} />
+        <StatTile label="Active alerts" value={stats.activeAlerts} tone={snapshot.state.alerts.some((a) => a.severity === "critical") ? "critical" : "default"} />
+        <StatTile label="Closed roads" value={stats.closedRoads} tone={stats.closedRoads ? "warning" : "default"} />
+        <StatTile label="Decision runs" value={state.counters.run} hint="coordinator executions" />
+      </dl>
+
+      <div className="grid gap-6 xl:grid-cols-2">
+        <Card id="priority-queue" title="Priority queue" subtitle="Incidents in the order the swarm serves them">
+          {plan && plan.entries.length ? (
+            <ol className="space-y-2">
+              {plan.entries.map((e) => (
+                <li key={e.incidentId} className="flex items-center gap-3 rounded-lg bg-slate-950/50 px-3 py-2">
+                  <span className="w-6 text-right text-sm tabular-nums text-slate-400">#{e.rank}</span>
+                  <Badge className={PRIORITY_STYLE[e.priorityLevel].badge}>
+                    <span aria-hidden>{PRIORITY_STYLE[e.priorityLevel].icon}</span>
+                    {priorityLabel(e.priorityLevel)} {e.priorityScore}
+                  </Badge>
+                  <span className="min-w-0 flex-1 truncate text-sm text-slate-100" title={e.title}>
+                    <span className="text-slate-400">{e.incidentId}</span> {e.title}
+                  </span>
+                  <span className="text-xs tabular-nums text-slate-300">{e.fulfillmentPct}%</span>
+                </li>
+              ))}
+            </ol>
+          ) : (
+            <EmptyState title="No active incidents" />
+          )}
+        </Card>
+
+        <Card id="alerts" title="Active alerts" subtitle="Raised by the Monitoring & Reassessment Agent">
+          {state.alerts.length ? (
+            <ul className="max-h-80 space-y-2 overflow-y-auto pr-1">
+              {state.alerts.map((a) => (
+                <li key={a.id} className="flex gap-2 text-sm">
+                  <Badge className={SEVERITY_STYLE[a.severity].badge}>
+                    <span aria-hidden>{SEVERITY_STYLE[a.severity].icon}</span>
+                    {SEVERITY_STYLE[a.severity].label}
+                  </Badge>
+                  <span className="text-slate-200">{a.message}</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <EmptyState title="No active alerts" />
+          )}
+        </Card>
+      </div>
+
+      {latestRun && (
+        <Card id="latest-run" title="Latest coordinator run" subtitle={`${latestRun.id} · ${latestRun.eventDescription}`}>
+          <RunChanges run={latestRun} />
+        </Card>
+      )}
+    </div>
+  );
+}

@@ -1,19 +1,16 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { createApp } from "./app.js";
+import { buildApp } from "./app.js";
 import { loadServerConfig } from "./config/env.js";
-import { createDatabaseAdapter } from "./infrastructure/db/index.js";
+import { createLogger } from "./observability/logger.js";
 
 function loadOptionalEnvFile(): void {
   if (typeof process.loadEnvFile !== "function") {
     return;
   }
   const currentDir = path.dirname(fileURLToPath(import.meta.url));
-  const candidates = [
-    path.resolve(process.cwd(), ".env"),
-    path.resolve(currentDir, "../../../.env"),
-  ];
+  const candidates = [path.resolve(process.cwd(), ".env"), path.resolve(currentDir, "../../../.env")];
   for (const envPath of candidates) {
     if (fs.existsSync(envPath)) {
       process.loadEnvFile(envPath);
@@ -22,24 +19,27 @@ function loadOptionalEnvFile(): void {
   }
 }
 
-loadOptionalEnvFile();
+async function main(): Promise<void> {
+  loadOptionalEnvFile();
+  const config = loadServerConfig();
+  const logger = createLogger(config.LOG_LEVEL !== "silent");
+  const { app, db } = await buildApp({ config, logger });
 
-const config = loadServerConfig();
-const db = createDatabaseAdapter(config.DB_ADAPTER);
-const app = createApp({ config, db });
-
-const server = app.listen(config.PORT, () => {
-  console.log(
-    `[sentinel-server] listening on port ${config.PORT} (env=${config.NODE_ENV}, db=${db.kind})`,
-  );
-});
-
-function shutdown(signal: string): void {
-  console.log(`[sentinel-server] received ${signal}, shutting down`);
-  server.close(() => {
-    process.exit(0);
+  const server = app.listen(config.PORT, () => {
+    logger.info(`sentinel-server listening on port ${config.PORT}`, { env: config.NODE_ENV, db: db.kind });
   });
+
+  const shutdown = (signal: string) => {
+    logger.info(`received ${signal}, shutting down`);
+    server.close(() => process.exit(0));
+    setTimeout(() => process.exit(0), 8000).unref();
+  };
+  process.on("SIGINT", () => shutdown("SIGINT"));
+  process.on("SIGTERM", () => shutdown("SIGTERM"));
 }
 
-process.on("SIGINT", () => shutdown("SIGINT"));
-process.on("SIGTERM", () => shutdown("SIGTERM"));
+main().catch((err: unknown) => {
+  // Configuration and startup errors: print the message only (no secrets are in it).
+  process.stderr.write(`[sentinel-server] failed to start: ${err instanceof Error ? err.message : String(err)}\n`);
+  process.exit(1);
+});

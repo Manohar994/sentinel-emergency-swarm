@@ -1,49 +1,142 @@
 # SENTINEL Architecture
 
-## 1. Architectural Style: Modular Monolith
+> SENTINEL is a simulation and not a real emergency dispatch service. All operational data in it
+> is simulated.
 
-SENTINEL is implemented as a **modular monolith** managed through npm workspaces (`packages/shared`, `apps/server`, `apps/web`).
+## 1. Style: modular monolith, one deployable
 
-- **Single runtime service:** In production (targeting **Google Cloud Run**), a single Node.js + Express process (`@sentinel/server`) serves both the `/api/*` HTTP endpoints and the compiled frontend static assets (`apps/web/dist`).
-- **Local development:** Vite (`@sentinel/web`) serves the frontend with HMR on port `5173` and proxies `/api` requests to the Express server on port `3001`.
-- **No microservices:** All domain modules, orchestrator coordination, API routing, and persistence adapters live inside one deployable backend service with clear internal module boundaries.
-- **No paid APIs or LLM dependencies:** Swarm coordination and decision logic are designed to be deterministic, explainable, and locally testable without external LLM API keys.
+npm workspaces, one runtime service:
 
-## 2. Separation of Concerns
+| Workspace | Role |
+|---|---|
+| `packages/shared` (`@sentinel/shared`) | Domain model (`domain.ts`), labels, Zod request schemas (`schemas.ts`), health contract. Compiled to `dist/` and consumed by server and web. |
+| `apps/server` (`@sentinel/server`) | Express 5 API, the agent engine, the coordinator, persistence adapters. In production also serves `apps/web/dist`. |
+| `apps/web` (`@sentinel/web`) | React 19 + Vite + Tailwind 4 command center. No decision logic, no secrets. |
 
-| Layer | Location | Responsibility |
-| --- | --- | --- |
-| Shared Contracts | `packages/shared/src` | Zod schemas and TypeScript types shared by client and server (`@sentinel/shared`). |
-| Frontend UI | `apps/web/src` | React SPA, Tailwind styling, Leaflet/OpenStreetMap maps, and Recharts visualizations (future). Never stores secrets or DB credentials. |
-| API Layer | `apps/server/src/api` | Express routers, input/output validation, and HTTP status mapping. |
-| Server Config | `apps/server/src/config` | Zod-validated environment configuration (`PORT`, `NODE_ENV`, `DB_ADAPTER`, planned GCP settings). |
-| Agent Logic | `apps/server/src/agents` | Deterministic swarm agents and central orchestrator contracts. Isolated from Express HTTP and DB transport details so agents are independently unit-testable. |
-| Infrastructure | `apps/server/src/infrastructure` | Server-only external integrations and persistence adapters implementing `DatabaseAdapter`. |
+Build order: shared → web → server (`npm run build`).
 
-## 3. Workspace Dependency Resolution & Build Ordering
+## 2. Server layers
 
-`@sentinel/shared` is declared as a standard workspace dependency in both `apps/server/package.json` and `apps/web/package.json` and resolved via npm workspace symlinks (`node_modules/@sentinel/shared`) and explicit `package.json` `"exports"` (`./dist/index.js` and `./dist/index.d.ts`).
+```
+src/
+  index.ts                      process entry: .env loading, config, listen, graceful shutdown
+  app.ts                        buildApp(): adapter → repository → service → HTTP; createApp(): middleware & routes
+  config/env.ts                 Zod-validated environment (fails fast with safe messages)
+  api/                          HTTP only: validation, status mapping, auth, error handler
+    swarmRoutes.ts  health.ts  auth.ts  errorHandler.ts  http.ts
+  services/swarmService.ts      serialised execution queue, atomic persist-then-apply, snapshot/stats
+  agents/                       pure decision engine (no Express, no database)
+    config.ts                   all tunable constants (weights, thresholds, speeds, suitability)
+    context.ts                  CoordinatorEvent, RunContext, id formatting
+    scenario.ts                 simulated network, depots, initial and scripted reports
+    intake/ triage/ resource/ route/ logistics/ monitoring/
+    orchestrator/coordinator.ts pipeline, conflict detection, plan, rollback
+  infrastructure/
+    db/                         DatabaseAdapter (+ atomic commit), in-memory, Firestore
+    persistence/swarmRepository.ts  state ⇄ collections, minimal diff writes
+  observability/logger.ts       JSON-lines logger with audit entries
+```
 
-Required build order:
-1. `@sentinel/shared` (`packages/shared`) emits ESM JavaScript and `.d.ts` declarations to `packages/shared/dist`.
-2. `@sentinel/web` (`apps/web`) typechecks and bundles the React SPA into `apps/web/dist`.
-3. `@sentinel/server` (`apps/server`) typechecks and compiles the Express server into `apps/server/dist`.
+Business logic lives only in `agents/`; routes and UI never decide allocations.
 
-## 4. Database Adapter Boundary & Planned Firestore Integration
+## 3. Coordinator run lifecycle
 
-Persistence is abstracted behind `DatabaseAdapter` in `apps/server/src/infrastructure/db/adapter.ts`.
+1. `SwarmService` takes the next slot in its promise queue (no concurrent mutations).
+2. `coordinate(previous, event)` deep-copies state into a draft and allocates the run/event ids.
+3. Pipeline: Intake → Resource → Triage → Route → Monitoring (reassess) → Logistics → Monitoring
+   (alerts). Each agent returns `{status, input, decision, reasons}`; changes are appended as
+   `DecisionChange {kind, agentId, subjectId, before, after, reason}`.
+4. `verifyConsistency` (conflict detection) and `buildPlan`.
+5. Result: committed state + `SwarmRun`, or on any exception the **previous** state with only the
+   run/event counters advanced, the failing agent marked `error`, and a `failed` run in history.
+6. `SwarmRepository.commit` writes changed documents + run + event + meta in one atomic batch;
+   only then does the service swap its in-memory state. A write failure returns HTTP 503 and leaves
+   state untouched.
 
-### Current Implementation
-- **`InMemoryDatabaseAdapter`** (`apps/server/src/infrastructure/db/inMemoryAdapter.ts`): Active for local development and automated tests (`DB_ADAPTER=memory`). Stores state in process memory with zero external dependencies.
+Agent status shown in the UI (`state`, `runs`, `lastRunId`, `lastSummary`, `lastError`) is written
+by the coordinator from these executions; there is no client-side animation of agent activity.
 
-### Planned Production Integration (Reserved)
-- **Reserved path:** `apps/server/src/infrastructure/db/firestoreAdapter.ts` (not yet implemented; `firebase-admin` not yet installed).
-- **Planned design:**
-  1. Install `firebase-admin` strictly inside `apps/server` (never in `packages/shared` or `apps/web`).
-  2. Initialize Firebase Admin SDK on the server using Application Default Credentials (Cloud Run service account) or `GOOGLE_APPLICATION_CREDENTIALS` in controlled environments.
-  3. Implement `DatabaseAdapter` against Cloud Firestore collections and inject it via `createDatabaseAdapter()` when `DB_ADAPTER=firestore`.
-  4. Keep all credentials, project IDs, and Firestore access exclusively server-side.
+## 4. Data model & persistence
 
-## 5. Agent & Orchestrator Boundary (Planned)
+`SwarmState` = version, id counters, incidents, depots (inventory ledgers
+`{total, allocated, unavailable}`; available is derived), junctions, roads, allocations (with
+route, ETA history and closing reason), alerts, agent statuses, event log, response plan.
 
-`apps/server/src/agents/` defines the boundary for future deterministic swarm agents and the central orchestrator (`apps/server/src/agents/orchestrator/types.ts`). Agents will receive immutable state snapshots, emit deterministic, explainable decisions/events, and remain decoupled from Express and Firestore so they can be tested purely in isolation.
+Collections (prefix `FIRESTORE_COLLECTION_PREFIX`, default `sentinel_`):
+
+| Collection | Documents |
+|---|---|
+| `meta/state` | version, counters, junctions, alerts, agents, plan |
+| `incidents/{INC-…}` `depots/{D-…}` `roads/{R-…}` `allocations/{ALC-…}` | one per entity |
+| `events/{EVT-…}` | timeline entries |
+| `runs/{RUN-…}` | full decision history with execution traces |
+
+* **InMemoryDatabaseAdapter** — default; `commit` stages on a copy and swaps.
+* **FirestoreDatabaseAdapter** — `@google-cloud/firestore` loaded lazily; `WriteBatch` commits
+  (atomic up to 450 writes; a normal run writes ~5–20); Application Default Credentials only.
+* On startup the service loads persisted state or seeds the initial scenario via an
+  `initial_assessment` run. Reset re-seeds while keeping run/event ids increasing.
+
+## 5. HTTP API
+
+All JSON responses: `{ ok: true, data }` or `{ ok: false, error: { code, message, details?, runId? } }`.
+`/api/health` keeps its original probe shape.
+
+| Method & path | Auth | Purpose |
+|---|---|---|
+| `GET /api/health` | – | Liveness (DB ping) |
+| `GET /api/ready` | – | Readiness (state loaded + DB reachable) |
+| `GET /api/state` | – | Dashboard snapshot (state, stats, latest run, system info) |
+| `GET /api/status` | – | System status summary |
+| `GET /api/incidents[?status=]`, `GET /api/incidents/:id` | – | Incident registry |
+| `POST /api/incidents` | operator | Report incident → full coordinator run (201) |
+| `POST /api/incidents/:id/resolve` | operator | Resolve → run |
+| `GET /api/resources` | – | Depots + per-category totals |
+| `GET /api/allocations[?status=]` | – | Allocations incl. history |
+| `GET /api/agents` | – | Agent statuses |
+| `GET /api/swarm/plan`, `POST /api/swarm/assess` | –, operator | Plan / manual reassessment |
+| `GET /api/history[?limit=]`, `GET /api/history/:runId` | – | Decision history |
+| `GET /api/events` | – | Timeline |
+| `POST /api/simulation/events` | operator | One of the five dynamic events (discriminated union) |
+| `POST /api/simulation/reset` | operator | Restore initial scenario |
+
+Status mapping: 400 schema/JSON errors, 401/403 auth, 404 unknown ids, 409 conflicts and detected
+invariant violations, 413 body > 32 kB, 422 agent-level rejection (e.g. unsuitable resource,
+out-of-area location), 429 rate limit, 503 persistence unavailable, 500 generic (no stack traces).
+
+## 6. Security
+
+* Helmet with a strict CSP (`script-src 'self'`; images only from self/data/OpenStreetMap tiles;
+  `frame-ancestors 'none'`), nosniff, HSTS, referrer policy; `x-powered-by` disabled.
+* CORS allow-list (`CORS_ORIGINS`); production SPA is same-origin.
+* `express.json` 32 kB limit, strict JSON; malformed JSON → 400.
+* Zod `strictObject` schemas reject unknown fields; control characters rejected in text.
+* Rate limits: 300 req/min per IP on `/api`, 30 mutations/min (configurable); probes exempt.
+* Operator authorization: `ADMIN_API_TOKEN` bearer token compared in constant time (SHA-256 +
+  `timingSafeEqual`); or explicit `PUBLIC_DEMO_MODE` for simulated data; production refuses to
+  start with neither. The token is typed by the operator into the UI and kept in `sessionStorage`;
+  it is never part of the bundle.
+* Audit log: JSON line per mutation (`action`, `actor` role, `outcome`, `runId`) — no tokens,
+  bodies or IPs.
+* Inventory integrity: single-writer queue, reservation checks, ledger verification, rollback.
+* Container runs as non-root `node`; `.dockerignore`/`.gitignore` exclude env files and keys.
+
+Remaining limitations: single shared operator token (no per-user identity); per-instance rate
+limiting; Leaflet/Recharts need `style-src 'unsafe-inline'`.
+
+## 7. Frontend
+
+* Hash-routed sections: Overview, Incidents, Resources, Map, Agents, Logistics, Simulation,
+  Timeline. Recharts and Leaflet are code-split and lazy-loaded.
+* `useSwarm` loads `/api/state` + `/api/history`, polls every 15 s while visible, and replaces
+  state with the snapshot returned by each mutation (no client-side state invention).
+* Loading, error (with retry), empty and success/rejection states; `aria-live` result region;
+  skip link; keyboard-accessible controls; tables behind every chart.
+* Colours: categorical chart series validated for colour-vision deficiency on the dark surface;
+  priority and alert states always pair colour with an icon and a text label.
+
+## 8. Deployment
+
+Single Docker image (`Dockerfile`, multi-stage, Node 22 slim, non-root) on Google Cloud Run with
+`--max-instances 1`. `PORT` from the environment; `TRUST_PROXY=1`. See README §17 for exact
+commands.

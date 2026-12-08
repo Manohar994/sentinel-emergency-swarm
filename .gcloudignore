@@ -1,0 +1,19 @@
+# gcloud run deploy --source uses this file (same rules as .dockerignore).
+# Dockerfile must be uploaded for the Cloud Build step.
+# Keep the build context small and secret-free.
+**/node_modules
+**/dist
+**/coverage
+**/*.tsbuildinfo
+.git
+.github
+.vscode
+.env
+.env.*
+!.env.example
+*service-account*.json
+*firebase-adminsdk*.json
+*.pem
+*.key
+*.log
+docs

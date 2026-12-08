@@ -1,5 +1,16 @@
-# SENTINEL Agents & Central Orchestrator (Reserved Boundary)
+# SENTINEL agents & Swarm Coordinator
 
-This directory is reserved for deterministic, explainable, independently testable swarm agent modules and their central orchestrator.
+Deterministic, explainable, independently testable decision engine. No Express, database or
+network access in this directory.
 
-No simulated agents or autonomous execution loops are implemented in the initial skeleton.
+| Folder | Agent |
+|---|---|
+| `intake/` | 1 · Incident Intake — validate, normalise, register, resolve |
+| `triage/` | 2 · Triage & Priority — explainable 0–100 score and level |
+| `resource/` | 3 · Resource Management — inventory ledgers, reservations, capacity |
+| `route/` | 4 · Route Intelligence — simulated road graph, detours, ETAs |
+| `logistics/` | 5 · Logistics Allocation — scored, constrained matching and preemption |
+| `monitoring/` | 6 · Monitoring & Reassessment — invalidation and alerts |
+| `orchestrator/` | Swarm Coordinator — pipeline, conflict detection, plan, rollback |
+
+Tunable constants: `config.ts`. Simulated scenario: `scenario.ts`.
