@@ -79,7 +79,7 @@ export type SimulationEventInput = z.infer<typeof SimulationEventInputSchema>;
 
 export const IdParamSchema = IdSchema;
 
-export const HistoryQuerySchema = z.strictObject({
+export const HistoryQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(200).default(50),
 });
 

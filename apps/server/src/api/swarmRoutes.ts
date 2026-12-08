@@ -15,10 +15,10 @@ import { sendError, sendOk } from "./http.js";
 
 type Guard = (req: Request, res: Response, next: () => void) => void;
 
-const AllocationQuerySchema = z.strictObject({
+const AllocationQuerySchema = z.object({
   status: z.enum(["active", "invalidated", "preempted", "returned", "consumed", "all"]).default("all"),
 });
-const IncidentQuerySchema = z.strictObject({
+const IncidentQuerySchema = z.object({
   status: z.enum(["active", "resolved", "all"]).default("all"),
 });
 
