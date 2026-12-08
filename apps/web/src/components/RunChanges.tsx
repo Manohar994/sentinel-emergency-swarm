@@ -1,5 +1,6 @@
 import type { DecisionChange, SwarmRun } from "@sentinel/shared";
 import { Badge } from "./ui";
+import { t } from "../lib/i18n";
 
 const KIND_LABEL: Record<DecisionChange["kind"], string> = {
   incident_registered: "Incident registered",
@@ -32,7 +33,7 @@ export function RunChanges({ run, limit }: { run: SwarmRun; limit?: number }) {
     <div className="space-y-3">
       <p className={`text-sm ${run.status === "failed" ? "text-red-300" : "text-slate-200"}`}>{run.summary}</p>
       {changes.length === 0 ? (
-        <p className="text-xs text-slate-400">No decisions changed in this run.</p>
+        <p className="text-xs text-slate-400">{t("No decisions changed in this run.")}</p>
       ) : (
         <ul className="space-y-2">
           {changes.map((c, i) => (

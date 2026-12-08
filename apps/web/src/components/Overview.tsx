@@ -2,6 +2,7 @@ import type { DashboardSnapshot } from "@sentinel/shared";
 import { Badge, Card, EmptyState, StatTile } from "./ui";
 import { PRIORITY_STYLE, SEVERITY_STYLE, priorityLabel, resourceLabel } from "../lib/format";
 import { RunChanges } from "./RunChanges";
+import { t } from "../lib/i18n";
 
 const PLAN_STATUS = {
   stable: { label: "Stable", className: "bg-emerald-500/15 text-emerald-300 ring-emerald-500/40", icon: "✓" },
@@ -17,7 +18,7 @@ export function Overview({ snapshot }: { snapshot: DashboardSnapshot }) {
     <div className="space-y-6">
       <Card
         id="response-status"
-        title="Overall response status"
+        title={t("Overall response status")}
         subtitle={plan ? `Coordinated plan from ${plan.generatedInRun}` : "No plan yet"}
         actions={status && <Badge className={status.className}><span aria-hidden>{status.icon}</span>{status.label}</Badge>}
       >
@@ -30,18 +31,18 @@ export function Overview({ snapshot }: { snapshot: DashboardSnapshot }) {
       </Card>
 
       <dl className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <StatTile label="Active incidents" value={stats.activeIncidents} />
-        <StatTile label="Critical incidents" value={stats.criticalIncidents} tone={stats.criticalIncidents ? "critical" : "default"} />
-        <StatTile label="Available units" value={stats.availableUnits} hint={`${stats.unavailableUnits} unavailable`} />
-        <StatTile label="Allocated units" value={stats.allocatedUnits} />
-        <StatTile label="Unmet units" value={stats.unmetUnits} tone={stats.unmetUnits ? "warning" : "good"} />
-        <StatTile label="Active alerts" value={stats.activeAlerts} tone={snapshot.state.alerts.some((a) => a.severity === "critical") ? "critical" : "default"} />
-        <StatTile label="Closed roads" value={stats.closedRoads} tone={stats.closedRoads ? "warning" : "default"} />
-        <StatTile label="Decision runs" value={state.counters.run} hint="coordinator executions" />
+        <StatTile label={t("Active incidents")} value={stats.activeIncidents} />
+        <StatTile label={t("Critical incidents")} value={stats.criticalIncidents} tone={stats.criticalIncidents ? "critical" : "default"} />
+        <StatTile label={t("Available units")} value={stats.availableUnits} hint={`${stats.unavailableUnits} unavailable`} />
+        <StatTile label={t("Allocated units")} value={stats.allocatedUnits} />
+        <StatTile label={t("Unmet units")} value={stats.unmetUnits} tone={stats.unmetUnits ? "warning" : "good"} />
+        <StatTile label={t("Active alerts")} value={stats.activeAlerts} tone={snapshot.state.alerts.some((a) => a.severity === "critical") ? "critical" : "default"} />
+        <StatTile label={t("Closed roads")} value={stats.closedRoads} tone={stats.closedRoads ? "warning" : "default"} />
+        <StatTile label={t("Decision runs")} value={state.counters.run} hint={t("coordinator executions")} />
       </dl>
 
       <div className="grid gap-6 xl:grid-cols-2">
-        <Card id="priority-queue" title="Priority queue" subtitle="Incidents in the order the swarm serves them">
+        <Card id="priority-queue" title={t("Priority queue")} subtitle={t("Incidents in the order the swarm serves them")}>
           {plan && plan.entries.length ? (
             <ol className="space-y-2">
               {plan.entries.map((e) => (
@@ -59,11 +60,11 @@ export function Overview({ snapshot }: { snapshot: DashboardSnapshot }) {
               ))}
             </ol>
           ) : (
-            <EmptyState title="No active incidents" />
+            <EmptyState title={t("No active incidents")} />
           )}
         </Card>
 
-        <Card id="alerts" title="Active alerts" subtitle="Raised by the Monitoring & Reassessment Agent">
+        <Card id="alerts" title={t("Active alerts")} subtitle={t("Raised by the Monitoring & Reassessment Agent")}>
           {state.alerts.length ? (
             <ul className="max-h-80 space-y-2 overflow-y-auto pr-1">
               {state.alerts.map((a) => (
@@ -77,13 +78,13 @@ export function Overview({ snapshot }: { snapshot: DashboardSnapshot }) {
               ))}
             </ul>
           ) : (
-            <EmptyState title="No active alerts" />
+            <EmptyState title={t("No active alerts")} />
           )}
         </Card>
       </div>
 
       {latestRun && (
-        <Card id="latest-run" title="Latest coordinator run" subtitle={`${latestRun.id} · ${latestRun.eventDescription}`}>
+        <Card id="latest-run" title={t("Latest coordinator run")} subtitle={`${latestRun.id} · ${latestRun.eventDescription}`}>
           <RunChanges run={latestRun} />
         </Card>
       )}

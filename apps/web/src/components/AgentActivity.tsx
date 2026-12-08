@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { AgentId, DashboardSnapshot, SwarmRun } from "@sentinel/shared";
 import { Badge, Card, EmptyState } from "./ui";
 import { formatTime } from "../lib/format";
+import { t } from "../lib/i18n";
 
 const STATE_STYLE = {
   idle: { label: "Idle — last run OK", className: "bg-emerald-500/15 text-emerald-300 ring-emerald-500/40", icon: "✓" },
@@ -42,12 +43,12 @@ export function AgentActivity({ snapshot, history }: { snapshot: DashboardSnapsh
               </div>
               <p className="mt-1 text-xs text-slate-400">{agent.role}</p>
               <dl className="mt-3 grid grid-cols-2 gap-1 text-xs">
-                <dt className="text-slate-500">Executions</dt>
+                <dt className="text-slate-500">{t("Executions")}</dt>
                 <dd className="tabular-nums text-slate-200">{agent.runs}</dd>
-                <dt className="text-slate-500">Last run</dt>
+                <dt className="text-slate-500">{t("Last run")}</dt>
                 <dd className="text-slate-200">{agent.lastRunId ?? "—"} · {formatTime(agent.lastRunAt)}</dd>
               </dl>
-              <p className="mt-2 text-xs text-slate-300"><span className="text-slate-500">Last decision:</span> {agent.lastSummary ?? "—"}</p>
+              <p className="mt-2 text-xs text-slate-300"><span className="text-slate-500">{t("Last decision:")}</span> {agent.lastSummary ?? "—"}</p>
               {agent.lastError && <p className="mt-2 text-xs text-red-300" role="status">Error: {agent.lastError}</p>}
               {step && step.reasons[0] && <p className="mt-2 line-clamp-3 text-xs text-slate-400">Why: {step.reasons[0]}</p>}
             </li>
@@ -57,8 +58,8 @@ export function AgentActivity({ snapshot, history }: { snapshot: DashboardSnapsh
 
       <Card
         id="execution-trace"
-        title="Coordinator execution trace"
-        subtitle="Which agent ran, what it received, what it decided and why"
+        title={t("Coordinator execution trace")}
+        subtitle={t("Which agent ran, what it received, what it decided and why")}
         actions={
           history.length > 0 && (
             <label className="flex items-center gap-2 text-xs text-slate-400">
@@ -79,7 +80,7 @@ export function AgentActivity({ snapshot, history }: { snapshot: DashboardSnapsh
         }
       >
         {!run ? (
-          <EmptyState title="No runs recorded yet" />
+          <EmptyState title={t("No runs recorded yet")} />
         ) : (
           <ol className="space-y-3">
             {run.steps.map((step) => (
@@ -90,8 +91,8 @@ export function AgentActivity({ snapshot, history }: { snapshot: DashboardSnapsh
                   <span className="text-xs text-slate-400">· {step.phase}</span>
                   <span className={`ml-auto text-xs font-medium uppercase ${STEP_STYLE[step.status]}`}>{step.status}</span>
                 </div>
-                <p className="mt-1 text-xs text-slate-400"><span className="text-slate-500">Received:</span> {step.input}</p>
-                <p className="mt-1 text-sm text-slate-100"><span className="text-xs text-slate-500">Decided:</span> {step.decision}</p>
+                <p className="mt-1 text-xs text-slate-400"><span className="text-slate-500">{t("Received:")}</span> {step.input}</p>
+                <p className="mt-1 text-sm text-slate-100"><span className="text-xs text-slate-500">{t("Decided:")}</span> {step.decision}</p>
                 {step.reasons.length > 0 && (
                   <ul className="mt-1 list-disc space-y-0.5 pl-5 text-xs text-slate-400">
                     {step.reasons.map((r, i) => <li key={i}>{r}</li>)}

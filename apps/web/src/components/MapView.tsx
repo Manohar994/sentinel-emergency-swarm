@@ -4,6 +4,7 @@ import "leaflet/dist/leaflet.css";
 import { INCIDENT_TYPE_LABELS, type DashboardSnapshot, type GeoPoint } from "@sentinel/shared";
 import { Card } from "./ui";
 import { PRIORITY_STYLE, priorityLabel, resourceLabel } from "../lib/format";
+import { t } from "../lib/i18n";
 
 const DEPOT_COLOR = "#38bdf8";
 const ll = (p: GeoPoint): L.LatLngExpression => [p.lat, p.lng];
@@ -110,8 +111,8 @@ export function MapView({ snapshot }: { snapshot: DashboardSnapshot }) {
   return (
     <Card
       id="map"
-      title="Operational map"
-      subtitle="Simulated positions and routes drawn on an OpenStreetMap basemap — not live GPS or traffic data"
+      title={t("Operational map")}
+      subtitle={t("Simulated positions and routes drawn on an OpenStreetMap basemap — not live GPS or traffic data")}
     >
       <div className="relative">
         <div
@@ -136,7 +137,7 @@ export function MapView({ snapshot }: { snapshot: DashboardSnapshot }) {
         ))}
         <li className="flex items-center gap-1.5">
           <span className="inline-block h-3 w-3 rounded-sm" style={{ background: DEPOT_COLOR }} aria-hidden />
-          Depot
+          {t("Depot")}
         </li>
         <li className="flex items-center gap-1.5">
           <span className="inline-block h-0.5 w-5 bg-slate-500" aria-hidden />

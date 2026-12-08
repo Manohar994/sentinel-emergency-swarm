@@ -1,6 +1,7 @@
 import type { DashboardSnapshot } from "@sentinel/shared";
 import { Badge, Card, EmptyState } from "./ui";
 import { PRIORITY_STYLE, priorityLabel, resourceLabel } from "../lib/format";
+import { t } from "../lib/i18n";
 
 const CLOSED_LABEL = {
   invalidated: "Invalidated",
@@ -19,22 +20,22 @@ export function Logistics({ snapshot }: { snapshot: DashboardSnapshot }) {
 
   return (
     <div className="space-y-6">
-      <Card id="assignments" title="Resource-to-incident assignments" subtitle="Delivery estimates are simulated (straight-line distance × road factor over the scenario road graph)">
+      <Card id="assignments" title={t("Resource-to-incident assignments")} subtitle={t("Delivery estimates are simulated (straight-line distance × road factor over the scenario road graph)")}>
         {active.length === 0 ? (
-          <EmptyState title="No active assignments" />
+          <EmptyState title={t("No active assignments")} />
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[760px] text-sm">
-              <caption className="sr-only">Active allocations</caption>
+              <caption className="sr-only">{t("Active allocations")}</caption>
               <thead>
                 <tr className="text-left text-xs uppercase tracking-wider text-slate-400">
-                  <th scope="col" className="py-2 pr-3 font-medium">Allocation</th>
-                  <th scope="col" className="py-2 pr-3 font-medium">Incident</th>
-                  <th scope="col" className="py-2 pr-3 font-medium">Resource</th>
-                  <th scope="col" className="py-2 pr-3 font-medium">From depot</th>
-                  <th scope="col" className="py-2 pr-3 text-right font-medium">ETA</th>
-                  <th scope="col" className="py-2 pr-3 font-medium">Route</th>
-                  <th scope="col" className="py-2 font-medium">Reasoning</th>
+                  <th scope="col" className="py-2 pr-3 font-medium">{t("Allocation")}</th>
+                  <th scope="col" className="py-2 pr-3 font-medium">{t("Incident")}</th>
+                  <th scope="col" className="py-2 pr-3 font-medium">{t("Resource")}</th>
+                  <th scope="col" className="py-2 pr-3 font-medium">{t("From depot")}</th>
+                  <th scope="col" className="py-2 pr-3 text-right font-medium">{t("ETA")}</th>
+                  <th scope="col" className="py-2 pr-3 font-medium">{t("Route")}</th>
+                  <th scope="col" className="py-2 font-medium">{t("Reasoning")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -77,9 +78,9 @@ export function Logistics({ snapshot }: { snapshot: DashboardSnapshot }) {
         )}
       </Card>
 
-      <Card id="unmet" title="Unmet demand" subtitle="Requirements no depot can currently cover with free, reachable stock">
+      <Card id="unmet" title={t("Unmet demand")} subtitle={t("Requirements no depot can currently cover with free, reachable stock")}>
         {unmet.length === 0 ? (
-          <EmptyState title="All active requirements are covered" />
+          <EmptyState title={t("All active requirements are covered")} />
         ) : (
           <ul className="space-y-2">
             {unmet.map((e) => (
@@ -93,9 +94,9 @@ export function Logistics({ snapshot }: { snapshot: DashboardSnapshot }) {
         )}
       </Card>
 
-      <Card id="closed-allocations" title="Previous allocations" subtitle="Nothing is removed silently: invalidated, preempted and completed allocations stay here with their reason">
+      <Card id="closed-allocations" title={t("Previous allocations")} subtitle={t("Nothing is removed silently: invalidated, preempted and completed allocations stay here with their reason")}>
         {closed.length === 0 ? (
-          <EmptyState title="No closed allocations yet" />
+          <EmptyState title={t("No closed allocations yet")} />
         ) : (
           <ul className="space-y-2">
             {closed.map((a) => (

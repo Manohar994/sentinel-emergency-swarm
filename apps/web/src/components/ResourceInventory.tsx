@@ -3,6 +3,7 @@ import { RESOURCE_CATEGORIES, availableUnits, type DashboardSnapshot, type Inven
 import { Card, Meter } from "./ui";
 import { SERIES, resourceLabel } from "../lib/format";
 import { CHART_THEME, useTheme } from "../lib/theme";
+import { t } from "../lib/i18n";
 
 export function ResourceInventory({ snapshot }: { snapshot: DashboardSnapshot }) {
   const { depots } = snapshot.state;
@@ -33,7 +34,7 @@ export function ResourceInventory({ snapshot }: { snapshot: DashboardSnapshot })
 
   return (
     <div className="space-y-6">
-      <Card id="utilisation" title="Resource utilisation by category" subtitle="Share of held stock (%) — simulated inventory across all depots">
+      <Card id="utilisation" title={t("Resource utilisation by category")} subtitle={t("Share of held stock (%) — simulated inventory across all depots")}>
         <div className="h-72" role="img" aria-label="Stacked bar chart of allocated, unavailable and available share per resource category. The same data is in the table below.">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={chartData} layout="vertical" margin={{ left: 24, right: 16, top: 8, bottom: 8 }} barCategoryGap={10}>
@@ -54,19 +55,19 @@ export function ResourceInventory({ snapshot }: { snapshot: DashboardSnapshot })
         </div>
       </Card>
 
-      <Card id="inventory-table" title="Depot inventory" subtitle="Total = available + allocated + unavailable. Updated by the Resource Management Agent.">
+      <Card id="inventory-table" title={t("Depot inventory")} subtitle={t("Total = available + allocated + unavailable. Updated by the Resource Management Agent.")}>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[640px] text-sm">
             <caption className="sr-only">Inventory per depot and resource category</caption>
             <thead>
               <tr className="text-left text-xs uppercase tracking-wider text-slate-400">
-                <th scope="col" className="py-2 pr-3 font-medium">Depot</th>
-                <th scope="col" className="py-2 pr-3 font-medium">Resource</th>
-                <th scope="col" className="py-2 pr-3 text-right font-medium">Total</th>
-                <th scope="col" className="py-2 pr-3 text-right font-medium">Available</th>
-                <th scope="col" className="py-2 pr-3 text-right font-medium">Allocated</th>
-                <th scope="col" className="py-2 pr-3 text-right font-medium">Unavailable</th>
-                <th scope="col" className="w-48 py-2 font-medium">Utilisation</th>
+                <th scope="col" className="py-2 pr-3 font-medium">{t("Depot")}</th>
+                <th scope="col" className="py-2 pr-3 font-medium">{t("Resource")}</th>
+                <th scope="col" className="py-2 pr-3 text-right font-medium">{t("Total")}</th>
+                <th scope="col" className="py-2 pr-3 text-right font-medium">{t("Available")}</th>
+                <th scope="col" className="py-2 pr-3 text-right font-medium">{t("Allocated")}</th>
+                <th scope="col" className="py-2 pr-3 text-right font-medium">{t("Unavailable")}</th>
+                <th scope="col" className="w-48 py-2 font-medium">{t("Utilisation")}</th>
               </tr>
             </thead>
             <tbody>

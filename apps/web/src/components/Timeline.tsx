@@ -2,12 +2,13 @@ import type { SwarmRun } from "@sentinel/shared";
 import { Badge, Card, EmptyState } from "./ui";
 import { RunChanges } from "./RunChanges";
 import { formatDateTime } from "../lib/format";
+import { t } from "../lib/i18n";
 
 export function Timeline({ history }: { history: SwarmRun[] }) {
   return (
-    <Card id="timeline" title="Decision timeline" subtitle="Every coordinator run, newest first, with previous → updated decisions">
+    <Card id="timeline" title={t("Decision timeline")} subtitle={t("Every coordinator run, newest first, with previous → updated decisions")}>
       {history.length === 0 ? (
-        <EmptyState title="No decisions recorded yet" />
+        <EmptyState title={t("No decisions recorded yet")} />
       ) : (
         <ol className="relative space-y-4 border-l border-slate-800 pl-5">
           {history.map((run, index) => (

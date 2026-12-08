@@ -2,6 +2,7 @@ import { useState } from "react";
 import { INCIDENT_TYPE_LABELS, type DashboardSnapshot, type Incident } from "@sentinel/shared";
 import { Badge, Card, EmptyState, Meter, buttonStyles } from "./ui";
 import { PRIORITY_STYLE, SERVICE_STATUS, formatDateTime, priorityLabel, resourceLabel } from "../lib/format";
+import { t } from "../lib/i18n";
 
 type Filter = "active" | "resolved" | "all";
 
@@ -20,8 +21,8 @@ export function IncidentBoard({ snapshot, onResolve, pending }: {
   return (
     <Card
       id="incident-board"
-      title="Live incident board"
-      subtitle="Simulated incidents ordered by the Triage Agent's priority score"
+      title={t("Live incident board")}
+      subtitle={t("Simulated incidents ordered by the Triage Agent's priority score")}
       actions={
         <div role="radiogroup" aria-label="Filter incidents" className="flex rounded-lg border border-slate-700 p-0.5 text-xs">
           {(["active", "resolved", "all"] as const).map((f) => (
@@ -71,18 +72,18 @@ export function IncidentBoard({ snapshot, onResolve, pending }: {
                 </div>
 
                 <dl className="mt-3 grid grid-cols-3 gap-2 text-xs">
-                  <div><dt className="text-slate-500">Population</dt><dd className="tabular-nums text-slate-200">{incident.affectedPopulation.toLocaleString()}</dd></div>
-                  <div><dt className="text-slate-500">Urgency</dt><dd className="text-slate-200">{incident.urgency}/5</dd></div>
-                  <div><dt className="text-slate-500">Life-safety risk</dt><dd className="capitalize text-slate-200">{incident.lifeSafetyRisk}</dd></div>
+                  <div><dt className="text-slate-500">{t("Population")}</dt><dd className="tabular-nums text-slate-200">{incident.affectedPopulation.toLocaleString()}</dd></div>
+                  <div><dt className="text-slate-500">{t("Urgency")}</dt><dd className="text-slate-200">{incident.urgency}/5</dd></div>
+                  <div><dt className="text-slate-500">{t("Life-safety risk")}</dt><dd className="capitalize text-slate-200">{incident.lifeSafetyRisk}</dd></div>
                 </dl>
 
                 <table className="mt-3 w-full text-xs">
                   <caption className="sr-only">Required and assigned resources for {incident.id}</caption>
                   <thead>
                     <tr className="text-left text-slate-500">
-                      <th scope="col" className="font-medium">Resource</th>
-                      <th scope="col" className="text-right font-medium">Required</th>
-                      <th scope="col" className="text-right font-medium">Assigned</th>
+                      <th scope="col" className="font-medium">{t("Resource")}</th>
+                      <th scope="col" className="text-right font-medium">{t("Required")}</th>
+                      <th scope="col" className="text-right font-medium">{t("Assigned")}</th>
                     </tr>
                   </thead>
                   <tbody>

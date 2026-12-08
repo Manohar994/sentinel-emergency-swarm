@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "./App";
+import { setLang } from "./lib/i18n";
 import { fixtures, mockApi } from "./test/mockApi";
 
 // Leaflet needs a real layout engine; the map is covered by the production smoke test.
@@ -31,6 +32,21 @@ describe("SENTINEL command center", () => {
     const queue = screen.getByRole("region", { name: "Priority queue" });
     expect(within(queue).getAllByRole("listitem")).toHaveLength(3);
     expect(within(queue).getByText(/Critical 87/)).toBeInTheDocument();
+  });
+
+  it("switches interface language and theme from the header", async () => {
+    mockApi();
+    render(<App />);
+    await screen.findByText("All 3 active incident(s) fully resourced.");
+    act(() => setLang("hi"));
+    try {
+      expect(screen.getByRole("link", { name: /^सारांश/ })).toBeInTheDocument();
+    } finally {
+      act(() => setLang("en"));
+    }
+    expect(screen.getByRole("link", { name: /^Overview/ })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Switch to (light|dark) mode/ }));
+    expect(["light", "dark"]).toContain(document.documentElement.dataset.theme);
   });
 
   it("shows an error state with retry when the backend is unreachable", async () => {
