@@ -226,6 +226,7 @@ function ReportIncidentForm({ busy, onReport }: { busy: boolean; onReport: (r: I
   const [population, setPopulation] = useState("1500");
   const [urgency, setUrgency] = useState("3");
   const [risk, setRisk] = useState<LifeSafetyRisk>("moderate");
+  const [vulnerable, setVulnerable] = useState(false);
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -237,6 +238,7 @@ function ReportIncidentForm({ busy, onReport }: { busy: boolean; onReport: (r: I
       affectedPopulation: Number(population),
       urgency: Number(urgency),
       lifeSafetyRisk: risk,
+      vulnerablePeople: vulnerable,
     });
   };
 
@@ -275,6 +277,12 @@ function ReportIncidentForm({ busy, onReport }: { busy: boolean; onReport: (r: I
             {LIFE_SAFETY_RISKS.map((r) => <option key={r} value={r} className="capitalize">{r}</option>)}
           </select>
         </Field>
+        <div className="flex items-end">
+          <label htmlFor="r-vulnerable" className="flex items-center gap-2 text-xs font-medium text-slate-300">
+            <input id="r-vulnerable" type="checkbox" className="h-4 w-4 accent-sky-500" checked={vulnerable} onChange={(e) => setVulnerable(e.target.checked)} />
+            {t("People who cannot self-evacuate")}
+          </label>
+        </div>
         <div className="flex items-end">
           <button type="submit" className={buttonStyles.primary} disabled={busy}>{t("Submit report")}</button>
         </div>

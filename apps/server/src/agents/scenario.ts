@@ -110,6 +110,7 @@ export const INITIAL_REPORTS: IncidentReport[] = [
     affectedPopulation: 2000,
     urgency: 5,
     lifeSafetyRisk: "severe",
+    vulnerablePeople: true,
     requirements: [
       { category: "medical_kit", quantity: 40 },
       { category: "ambulance", quantity: 2 },
@@ -153,6 +154,7 @@ export const CRITICAL_EMERGENCY_REPORT: IncidentReport = {
   affectedPopulation: 300,
   urgency: 5,
   lifeSafetyRisk: "severe",
+  vulnerablePeople: true,
   requirements: [
     { category: "personnel", quantity: 10 },
     { category: "ambulance", quantity: 3 },

@@ -31,7 +31,9 @@ describe("SENTINEL command center", () => {
     expect(screen.getAllByText(/not a real emergency dispatch service/i).length).toBeGreaterThan(0);
     const queue = screen.getByRole("region", { name: "Priority queue" });
     expect(within(queue).getAllByRole("listitem")).toHaveLength(3);
-    expect(within(queue).getByText(/Critical 87/)).toBeInTheDocument();
+    expect(within(queue).getByText(/Critical 97/)).toBeInTheDocument();
+    const roads = screen.getByRole("region", { name: "Road closures and affected deliveries" });
+    expect(within(roads).getByText("All simulated roads are open")).toBeInTheDocument();
   });
 
   it("switches interface language and theme from the header", async () => {
@@ -63,12 +65,14 @@ describe("SENTINEL command center", () => {
     render(<App />);
     await screen.findByText("All 3 active incident(s) fully resourced.");
     goTo("Incidents");
-    const board = screen.getByRole("region", { name: "Live incident board" });
+    const board = screen.getByRole("region", { name: "Incident board" });
     expect(within(board).getByText("Riverside General Hospital — critical medical supply shortage")).toBeInTheDocument();
-    expect(within(board).getByText(/Critical · 87\/100/)).toBeInTheDocument();
+    expect(within(board).getByText(/Critical · 97\/100/)).toBeInTheDocument();
     expect(within(board).getByText(/High · 68\/100/)).toBeInTheDocument();
     expect(within(board).getByText(/Medium · 50\/100/)).toBeInTheDocument();
     expect(within(board).getAllByText("Why this priority?")).toHaveLength(3);
+    // Every card states whether people who cannot self-evacuate are affected.
+    expect(within(board).getAllByText("Vulnerable people")).toHaveLength(3);
     fireEvent.click(within(board).getByRole("radio", { name: "resolved" }));
     expect(within(board).getByText("No resolved incidents")).toBeInTheDocument();
   });
@@ -139,6 +143,38 @@ describe("SENTINEL command center", () => {
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent("Report incident — not applied");
     expect(alert).toHaveTextContent("location: Location must lie inside the simulated operating area");
+  });
+
+  it("sends the vulnerable-people flag with a custom incident report", async () => {
+    const fetchMock = mockApi((url, init) =>
+      url === "/api/incidents" && init?.method === "POST"
+        ? { status: 422, body: { ok: false, error: { code: "VALIDATION_FAILED", message: "stop here", details: [], runId: "RUN-0002" } } }
+        : undefined,
+    );
+    render(<App />);
+    await screen.findByText("All 3 active incident(s) fully resourced.");
+    goTo("Simulation");
+    fireEvent.click(screen.getByLabelText("People who cannot self-evacuate"));
+    fireEvent.click(screen.getByRole("button", { name: "Submit report" }));
+    await waitFor(() => {
+      const post = fetchMock.mock.calls.find(([url, init]) => url === "/api/incidents" && init?.method === "POST");
+      expect(JSON.parse(String(post?.[1]?.body))).toMatchObject({ vulnerablePeople: true, lifeSafetyRisk: "moderate" });
+    });
+  });
+
+  it("gives every control on every page an accessible name", async () => {
+    mockApi();
+    render(<App />);
+    await screen.findByText("All 3 active incident(s) fully resourced.");
+    for (const page of ["Overview", "Incidents", "Resources", "Agents", "Logistics", "Simulation", "Timeline"]) {
+      goTo(page);
+      for (const role of ["button", "link", "textbox", "combobox", "checkbox", "radio", "spinbutton"] as const) {
+        const all = screen.queryAllByRole(role);
+        const named = screen.queryAllByRole(role, { name: /\S/ });
+        expect(named.length, `${page}: every ${role} has a name`).toBe(all.length);
+      }
+      expect(screen.getAllByRole("heading", { level: 2 }).length, `${page}: has section headings`).toBeGreaterThan(0);
+    }
   });
 
   it("shows agents from real executions and the execution trace", async () => {

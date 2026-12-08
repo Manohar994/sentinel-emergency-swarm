@@ -46,9 +46,3 @@ export function useTheme(): [Theme, () => void] {
   const theme = useSyncExternalStore(subscribe, currentTheme, () => "dark" as Theme);
   return [theme, () => applyTheme(theme === "dark" ? "light" : "dark", true)];
 }
-
-/** Chart colours per theme (SVG attributes cannot use the CSS variables reliably). */
-export const CHART_THEME = {
-  dark: { grid: "#1e293b", axis: "#334155", tick: "#94a3b8", label: "#cbd5e1", tooltipBg: "#0f172a", tooltipBorder: "#334155", tooltipText: "#efefef", barStroke: "#0f172a" },
-  light: { grid: "#e2e8f0", axis: "#cbd5e1", tick: "#475569", label: "#1e293b", tooltipBg: "#ffffff", tooltipBorder: "#cbd5e1", tooltipText: "#0f172a", barStroke: "#ffffff" },
-} as const;

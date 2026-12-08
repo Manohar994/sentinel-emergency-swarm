@@ -20,7 +20,9 @@ describe("Monitoring & Reassessment Agent", () => {
     expect(invalidations.length).toBeGreaterThan(0);
     // Riverside hospital (J-E) is now unreachable: critical alerts, no active allocations to it.
     expect(state.allocations.filter((a) => a.incidentId === "INC-0001" && a.status === "active")).toEqual([]);
-    expect(state.alerts.some((a) => a.kind === "route_infeasible" && a.incidentId === "INC-0001")).toBe(true);
+    const unreachable = state.alerts.find((a) => a.kind === "route_infeasible" && a.incidentId === "INC-0001");
+    // The alert names the categories that cannot get there, not a generic proxy category.
+    expect(unreachable?.message).toMatch(/cannot be reached with .*medical/i);
     expect(state.alerts.some((a) => a.kind === "unmet_critical_demand")).toBe(true);
     expect(state.plan?.status).toBe("critical_gaps");
   });

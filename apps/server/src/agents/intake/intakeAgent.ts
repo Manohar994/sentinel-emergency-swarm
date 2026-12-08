@@ -8,7 +8,13 @@ import {
   type ResourceCategory,
   type ResourceRequirement,
 } from "@sentinel/shared";
-import { REQUIREMENT_TEMPLATES, SIMULATION_BOUNDS, SUITABILITY } from "../config.js";
+import {
+  MAX_ACTIVE_INCIDENTS,
+  MAX_INCIDENTS_IN_STATE,
+  REQUIREMENT_TEMPLATES,
+  SIMULATION_BOUNDS,
+  SUITABILITY,
+} from "../config.js";
 import { DomainError } from "../errors.js";
 import { haversineKm } from "../geo.js";
 import { recordChange, skipped, type AgentOutcome, type RunContext } from "../context.js";
@@ -119,6 +125,20 @@ export function registerIncident(ctx: RunContext, raw: unknown): IntakeResult {
     );
   }
 
+  const activeCount = ctx.state.incidents.filter((incident) => incident.status === "active").length;
+  if (activeCount >= MAX_ACTIVE_INCIDENTS || ctx.state.incidents.length >= MAX_INCIDENTS_IN_STATE) {
+    throw new DomainError(
+      "CONFLICT",
+      "The simulation has reached its incident limit; resolve incidents or reset the simulation",
+      [
+        {
+          path: "incidents",
+          message: `Limits: ${MAX_ACTIVE_INCIDENTS} active and ${MAX_INCIDENTS_IN_STATE} total incidents per simulation`,
+        },
+      ],
+    );
+  }
+
   const junction = nearestJunction(ctx.state.junctions, report.location);
   const incident: Incident = {
     id: ctx.nextId("incident"),
@@ -130,6 +150,7 @@ export function registerIncident(ctx: RunContext, raw: unknown): IntakeResult {
     affectedPopulation: report.affectedPopulation,
     urgency: report.urgency,
     lifeSafetyRisk: report.lifeSafetyRisk,
+    vulnerablePeople: report.vulnerablePeople,
     requirements,
     reportedAt: report.reportedAt ?? ctx.now,
     registeredInRun: ctx.runId,

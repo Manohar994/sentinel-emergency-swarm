@@ -3,6 +3,7 @@ import type { IncidentReport } from "@sentinel/shared";
 import { coordinate } from "../../src/agents/orchestrator/coordinator.js";
 import { normalizeRequirements, validateReport } from "../../src/agents/intake/intakeAgent.js";
 import { DomainError } from "../../src/agents/errors.js";
+import { MAX_ACTIVE_INCIDENTS } from "../../src/agents/config.js";
 import { fixedClock, initialState } from "../helpers.js";
 
 const valid: IncidentReport = {
@@ -79,5 +80,28 @@ describe("Incident Intake Agent", () => {
     const second = coordinate(first.state, { type: "incident_reported", report: valid }, { now: now(), actor: "t" });
     expect(second.error?.code).toBe("CONFLICT");
     expect(second.state.incidents).toHaveLength(4);
+  });
+
+  it("refuses new incidents once the simulation's active-incident limit is reached", () => {
+    const now = fixedClock();
+    let state = initialState(now);
+    // The scenario starts with 3 active incidents; fill up to the limit with distinct reports.
+    for (let i = state.incidents.length; i < MAX_ACTIVE_INCIDENTS; i += 1) {
+      const result = coordinate(
+        state,
+        { type: "incident_reported", report: { ...valid, title: `Shelter ${i} out of supplies` } },
+        { now: now(), actor: "t" },
+      );
+      expect(result.error).toBeNull();
+      state = result.state;
+    }
+    const over = coordinate(
+      state,
+      { type: "incident_reported", report: { ...valid, title: "One report too many" } },
+      { now: now(), actor: "t" },
+    );
+    expect(over.error?.code).toBe("CONFLICT");
+    expect(over.error?.message).toMatch(/incident limit/);
+    expect(over.state.incidents).toHaveLength(MAX_ACTIVE_INCIDENTS);
   });
 });

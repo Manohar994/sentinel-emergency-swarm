@@ -84,7 +84,8 @@ commit succeeds.
 ## 7. Decision-making logic (Triage)
 
 ```
-score = type (≤30) + population (≤25, log scale) + urgency (≤25) + life-safety (≤15) + scarcity (≤5)
+score = min(100, type (≤30) + population (≤25, log scale) + urgency (≤25) + life-safety (≤15)
+                 + vulnerable people (≤10) + scarcity (≤5))
 ```
 
 | Factor | Points |
@@ -93,10 +94,12 @@ score = type (≤30) + population (≤25, log scale) + urgency (≤25) + life-sa
 | Affected population | `round(25 × log10(1+pop) / log10(1+100 000))`, capped at 25 |
 | Urgency (1–5) | 5 per level |
 | Life-safety risk | none 0 · moderate 7 · severe 15 |
+| Vulnerable people | +10 if people who cannot self-evacuate are affected (patients, elderly, young children, trapped casualties) |
 | Resource scarcity | +5 if network-wide usable stock cannot cover one of the incident's requirements |
 
-Levels: **Critical ≥ 75**, **High ≥ 55**, **Medium ≥ 35**, otherwise Low. Ordering ties break by
-report time, then id. All constants live in `apps/server/src/agents/config.ts`.
+Levels: **Critical ≥ 75**, **High ≥ 55**, **Medium ≥ 35**, otherwise Low. **Life-safety floor:** an
+incident with severe life-safety risk is never ranked below High, whatever its score, and its
+explanation says so. Ordering ties break by report time, then id. All constants live in `apps/server/src/agents/config.ts`.
 
 ## 8. Resource allocation algorithm (Logistics)
 
@@ -114,17 +117,17 @@ report time, then id. All constants live in `apps/server/src/agents/config.ts`.
 
 ## 9. Dynamic simulation
 
-Initial scenario (simulated): **Riverside General Hospital supply shortage → Critical (87)**,
+Initial scenario (simulated): **Riverside General Hospital supply shortage → Critical (97)**,
 **Lowland Colony flooding → High (68)**, **Lighthouse Ward power outage → Medium (50)**; three depots
 (Central Medical, North Rescue, South Supply) with limited stock; a 9-junction, 12-road graph.
 
 | Event | What happens |
 |---|---|
-| New critical emergency | Market overpass collapse is registered (Critical 76). Free personnel run out, so the swarm **preempts the 6 crew committed to the Medium power outage**; the High flood keeps its crew. |
+| New critical emergency | Market overpass collapse is registered (Critical 86). Free personnel run out, so the swarm **preempts the 6 crew committed to the Medium power outage**; the High flood keeps its crew. |
 | Road closure | Routes using the road are recalculated; ETAs before/after are recorded; detours raise disruption alerts; unreachable deliveries are released and re-planned. |
 | Depot stock-out | Stock of that category at the depot drops to 0; dependent commitments are invalidated and re-planned from other depots; triage may raise scarcity scores. |
 | Resource unavailable | Units marked out of service; if capacity < commitments, the lowest-priority allocations are released first. |
-| Incident resolved | Reusable assets (ambulances, boats, generators, crews) return to stock; consumables are recorded as delivered; freed stock flows to unmet incidents (e.g. the power outage gets its crew back). |
+| Incident resolved | Reusable assets (ambulances, boats, generators, crews) return to stock; consumables are recorded as delivered; freed stock flows to unmet incidents (e.g. resolving the overpass collapse gives the power outage its 6 crew back). |
 
 Also: report a custom incident (through the Intake Agent), re-run a full assessment, and reset.
 
@@ -133,7 +136,7 @@ Also: report a custom incident (through the Intake Agent), re-run a full assessm
 * **TypeScript** everywhere, npm workspaces (`packages/shared`, `apps/server`, `apps/web`)
 * **Server:** Node.js 22+, Express 5, Zod 4, Helmet, cors, express-rate-limit; optional
   Upstash Redis (REST, no SDK) or `@google-cloud/firestore` persistence
-* **Web:** React 19, Vite, Tailwind CSS 4, Recharts, Leaflet + OpenStreetMap tiles
+* **Web:** React 19, Vite, Tailwind CSS 4, Leaflet + OpenStreetMap tiles (no chart library)
 * **Tests:** Vitest, Supertest, Testing Library (jsdom)
 * **Deploy:** Vercel (static SPA on the CDN + one serverless function for `/api`, Upstash Redis
   for shared state); alternatively a single Docker image on Google Cloud Run
@@ -205,7 +208,7 @@ npm run dev
 ```bash
 npm run lint        # Biome lint (recommended rules, incl. accessibility)
 npm run typecheck   # strict TypeScript across shared, server, web
-npm test            # 91 server tests + 11 web tests
+npm test            # 94 server tests + 13 web tests (6 Redis tests skip without redis-server)
 ```
 
 Coverage highlights: every agent; coordinator sequence, data passing, rollback, conflict detection,
@@ -216,7 +219,7 @@ requests, and persistence failure (503 with state unchanged); Firestore adapter 
 client; the Redis adapter and multi-instance consistency (stale instances, lost commit races)
 against a real `redis-server` behind an Upstash-compatible test shim (skipped if Redis is not
 installed); restart-reload from persistence; and UI rendering, loading/error states, simulation
-controls and rejection display. Web tests use fixtures generated by the real engine
+controls, rejection display, and accessible names for every control on every page. Web tests use fixtures generated by the real engine
 (`npm run fixtures`).
 
 ## 16. Build
@@ -327,6 +330,10 @@ limitations).
 * **Authorization** is a single shared operator token (or an explicit public-demo mode for
   simulated data). There are no per-user accounts or roles.
 * Rate limiting is per instance and in memory (on Vercel, also per function instance).
+* **Abuse limits:** at most 25 active and 100 total incidents per simulation; further reports are
+  rejected with HTTP 409 until incidents are resolved or the simulation is reset.
+* **Allocations are planning commitments.** There is no dispatch, en-route or arrival tracking, and
+  no resupply/replenishment event; see [docs/KNOWN_LIMITATIONS.md](docs/KNOWN_LIMITATIONS.md).
 * Preemption is a policy choice: only Critical incidents preempt, and only from strictly
   lower-priority incidents. Critical-vs-critical competition is reported as unmet demand rather
   than resolved automatically.
@@ -338,6 +345,18 @@ All scenario content is invented for demonstration: fictional hospital, colony, 
 depot names; made-up population figures and inventory; a hand-built road graph whose junctions are
 placed on an OpenStreetMap basemap only for visual context. Map tiles © OpenStreetMap
 contributors. No real-world facility, road condition or emergency is represented.
+
+## Documentation
+
+| Document | Contents |
+|---|---|
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Layers, coordinator run lifecycle, persistence, API, security boundaries |
+| [docs/EMERGENCY_MANAGEMENT_MODEL.md](docs/EMERGENCY_MANAGEMENT_MODEL.md) | Assumptions, classification, prioritisation, suitability, logistics, reassessment |
+| [docs/TESTING.md](docs/TESTING.md) | Strategy, commands, categories, latest results, gaps |
+| [docs/SECURITY.md](docs/SECURITY.md) | Threat assumptions, auth, API security, public demo risks |
+| [docs/DEMO_GUIDE.md](docs/DEMO_GUIDE.md) | Step-by-step demo with expected decisions |
+| [docs/PITCH_DECK.md](docs/PITCH_DECK.md) · [docs/PITCHING_SCRIPT.md](docs/PITCHING_SCRIPT.md) | Slides and 3-minute script |
+| [docs/KNOWN_LIMITATIONS.md](docs/KNOWN_LIMITATIONS.md) | What is simulated, implemented, not implemented |
 
 ## Repository layout
 

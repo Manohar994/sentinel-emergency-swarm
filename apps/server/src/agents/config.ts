@@ -31,6 +31,13 @@ export const LIFE_SAFETY_POINTS: Record<LifeSafetyRisk, number> = {
   severe: 15,
 };
 export const SCARCITY_POINTS = 5;
+/** Points when people who cannot self-evacuate are affected (patients, elderly, children, trapped casualties). */
+export const VULNERABLE_PEOPLE_POINTS = 10;
+/**
+ * Life-safety floor: an incident with severe life-safety risk is never ranked below this level,
+ * whatever its other factors (life safety comes first in emergency prioritisation).
+ */
+export const SEVERE_RISK_MIN_LEVEL: PriorityLevel = "high";
 
 /** Minimum score for each priority level (score is 0..100). */
 export const PRIORITY_THRESHOLDS: Array<{ level: PriorityLevel; min: number }> = [
@@ -116,6 +123,14 @@ export const DISRUPTION_ETA_INCREASE_RATIO = 0.25;
 
 /** Simulation area bounds: reports outside this box are rejected by intake. */
 export const SIMULATION_BOUNDS = { minLat: 12.95, maxLat: 13.2, minLng: 80.1, maxLng: 80.35 } as const;
+
+/**
+ * Abuse guard for the public demo: every run re-assesses every active incident, so an
+ * unbounded registry would let anonymous users slow the shared demo down. Real capacity
+ * planning would size these from load tests; these are deliberately generous demo limits.
+ */
+export const MAX_ACTIVE_INCIDENTS = 25;
+export const MAX_INCIDENTS_IN_STATE = 100;
 
 /** How many runs of history the coordinator keeps in its in-state event log. */
 export const MAX_EVENTS_IN_STATE = 200;

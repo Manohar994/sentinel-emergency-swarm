@@ -86,7 +86,7 @@ export interface ResourceRequirement {
 }
 
 export interface PriorityFactor {
-  key: "incident_type" | "population" | "urgency" | "life_safety" | "resource_scarcity";
+  key: "incident_type" | "population" | "urgency" | "life_safety" | "vulnerable_people" | "resource_scarcity";
   label: string;
   points: number;
   maxPoints: number;
@@ -118,6 +118,8 @@ export interface Incident {
   affectedPopulation: number;
   urgency: number;
   lifeSafetyRisk: LifeSafetyRisk;
+  /** Patients, elderly, young children or trapped casualties who cannot self-evacuate. */
+  vulnerablePeople: boolean;
   requirements: ResourceRequirement[];
   reportedAt: string;
   registeredInRun: string;

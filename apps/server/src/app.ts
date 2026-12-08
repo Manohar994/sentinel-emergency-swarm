@@ -72,7 +72,7 @@ export function createApp({ config, db, service, logger, webDistDir, serveWeb }:
         directives: {
           defaultSrc: ["'self'"],
           scriptSrc: ["'self'"],
-          // Leaflet and Recharts position elements with inline style attributes.
+          // Leaflet positions map elements with inline style attributes.
           styleSrc: ["'self'", "'unsafe-inline'"],
           imgSrc: ["'self'", "data:", "https://tile.openstreetmap.org", "https://*.tile.openstreetmap.org"],
           connectSrc: ["'self'"],

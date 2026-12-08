@@ -84,13 +84,18 @@ export function detectAlerts(state: SwarmState, runId: string, invalidatedThisRu
       raisedInRun: runId,
     });
 
-    const reachable = state.depots.some((depot) => planRoute(state, depot, incident, "personnel").feasible);
-    if (!reachable) {
+    // Check reachability per unmet category: simulated speeds differ by category, so one
+    // category can be within the feasibility limit while another is not.
+    const unreachable = unmet.filter(
+      (req) => !state.depots.some((depot) => planRoute(state, depot, incident, req.category).feasible),
+    );
+    if (unreachable.length > 0) {
+      const what = unreachable.map((r) => RESOURCE_LABELS[r.category].toLowerCase()).join(", ");
       alerts.push({
         id: `ALT-unreachable-${incident.id}`,
         kind: "route_infeasible",
         severity: "critical",
-        message: `${incident.id} cannot be reached from any depot over open simulated roads.`,
+        message: `${incident.id} cannot be reached with ${what} from any depot over open simulated roads.`,
         incidentId: incident.id,
         depotId: null,
         category: null,

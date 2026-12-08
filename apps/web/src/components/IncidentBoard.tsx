@@ -21,7 +21,7 @@ export function IncidentBoard({ snapshot, onResolve, pending }: {
   return (
     <Card
       id="incident-board"
-      title={t("Live incident board")}
+      title={t("Incident board")}
       subtitle={t("Simulated incidents ordered by the Triage Agent's priority score")}
       actions={
         <fieldset className="flex rounded-lg border border-slate-700 p-0.5 text-xs">
@@ -70,10 +70,11 @@ export function IncidentBoard({ snapshot, onResolve, pending }: {
                   </div>
                 </div>
 
-                <dl className="mt-3 grid grid-cols-3 gap-2 text-xs">
+                <dl className="mt-3 grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
                   <div><dt className="text-slate-500">{t("Population")}</dt><dd className="tabular-nums text-slate-200">{incident.affectedPopulation.toLocaleString()}</dd></div>
                   <div><dt className="text-slate-500">{t("Urgency")}</dt><dd className="text-slate-200">{incident.urgency}/5</dd></div>
                   <div><dt className="text-slate-500">{t("Life-safety risk")}</dt><dd className="capitalize text-slate-200">{incident.lifeSafetyRisk}</dd></div>
+                  <div><dt className="text-slate-500">{t("Vulnerable people")}</dt><dd className="text-slate-200">{incident.vulnerablePeople ? t("Yes") : t("No")}</dd></div>
                 </dl>
 
                 <table className="mt-3 w-full text-xs">

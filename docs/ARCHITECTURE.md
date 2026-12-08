@@ -32,7 +32,7 @@ src/
     intake/ triage/ resource/ route/ logistics/ monitoring/
     orchestrator/coordinator.ts pipeline, conflict detection, plan, rollback
   infrastructure/
-    db/                         DatabaseAdapter (+ atomic commit), in-memory, Firestore
+    db/                         DatabaseAdapter (+ atomic commit), in-memory, Firestore, Redis (Upstash REST)
     persistence/swarmRepository.ts  state ⇄ collections, minimal diff writes
   observability/logger.ts       JSON-lines logger with audit entries
 ```
@@ -55,6 +55,31 @@ Business logic lives only in `agents/`; routes and UI never decide allocations.
 
 Agent status shown in the UI (`state`, `runs`, `lastRunId`, `lastSummary`, `lastError`) is written
 by the coordinator from these executions; there is no client-side animation of agent activity.
+
+### 3a. Agent responsibilities and data flow
+
+Each agent owns one slice of the draft state; the next agent reads what the previous one wrote.
+
+| Agent | Owns | Reads | Writes |
+|---|---|---|---|
+| Intake | incident registry | the event's report | new or resolved incidents, requirement lists (template if none given), nearest junction; rejects invalid, out-of-area, duplicate or over-limit reports |
+| Resource | depot inventory | inventory events | stock levels; reserve/release is only possible through this module (no negative stock, no over-allocation); on a stock-out or units going out of service it releases dependent commitments, lowest priority first |
+| Triage | priority assessments | incidents, network stock | 0–100 score from six factors, level, life-safety floor, explanation |
+| Route | route plans | road graph, allocations | shortest open path, simulated ETA, detour flag, feasibility |
+| Monitoring (reassess) | allocation validity | routes, incident status | releases allocations whose route became infeasible or whose incident is no longer active |
+| Logistics | allocations | priorities, routes, stock | new allocations in priority order; Critical-only preemption; unmet demand |
+| Monitoring (alerts) | alerts | everything above | unmet critical demand, shortages, unreachable incidents (per unmet category), detours, low stock |
+
+Monitoring runs twice on purpose: once before Logistics so released stock can be re-planned in
+the same run, and once after it so alerts describe the final plan. Route computes ETAs; it does
+not decide whether to keep an allocation, which keeps the invalidation rule in one place.
+
+**Event reassessment.** Every event, including a manual "re-run assessment", goes through the
+full pipeline. Existing allocations are kept unless Monitoring or preemption releases them, so a
+road closure reroutes deliveries instead of reshuffling the whole plan.
+
+**Allocation logic** is described in the README (§8) and in
+[EMERGENCY_MANAGEMENT_MODEL.md](EMERGENCY_MANAGEMENT_MODEL.md).
 
 ## 4. Data model & persistence
 
@@ -132,12 +157,13 @@ out-of-area location), 429 rate limit, 503 persistence unavailable, 500 generic 
 * Container runs as non-root `node`; `.dockerignore`/`.gitignore` exclude env files and keys.
 
 Remaining limitations: single shared operator token (no per-user identity); per-instance rate
-limiting; Leaflet/Recharts need `style-src 'unsafe-inline'`.
+limiting; Leaflet needs `style-src 'unsafe-inline'`. See [SECURITY.md](SECURITY.md).
 
 ## 7. Frontend
 
 * Hash-routed sections: Overview, Incidents, Resources, Map, Agents, Logistics, Simulation,
-  Timeline. Recharts and Leaflet are code-split and lazy-loaded.
+  Timeline. Leaflet and the inventory view are code-split and lazy-loaded; inventory bars are plain
+  markup (no chart library) with the numbers printed as text.
 * `useSwarm` loads `/api/state` + `/api/history`, polls every 15 s while visible, and replaces
   state with the snapshot returned by each mutation (no client-side state invention).
 * Loading, error (with retry), empty and success/rejection states; `aria-live` result region;

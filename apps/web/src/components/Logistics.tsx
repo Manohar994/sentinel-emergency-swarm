@@ -20,7 +20,7 @@ export function Logistics({ snapshot }: { snapshot: DashboardSnapshot }) {
 
   return (
     <div className="space-y-6">
-      <Card id="assignments" title={t("Resource-to-incident assignments")} subtitle={t("Delivery estimates are simulated (straight-line distance × road factor over the scenario road graph)")}>
+      <Card id="assignments" title={t("Resource-to-incident assignments")} subtitle={t("Planned commitments, not dispatch tracking. Delivery estimates are simulated over the scenario road graph.")}>
         {active.length === 0 ? (
           <EmptyState title={t("No active assignments")} />
         ) : (

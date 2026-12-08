@@ -42,6 +42,8 @@ export const IncidentReportSchema = z.strictObject({
   affectedPopulation: z.number().int().min(0).max(10_000_000),
   urgency: z.number().int().min(1).max(5),
   lifeSafetyRisk: LifeSafetyRiskSchema.default("none"),
+  /** People who cannot protect or evacuate themselves (patients, elderly, young children, trapped casualties). */
+  vulnerablePeople: z.boolean().default(false),
   /** Optional: when omitted the Intake Agent applies the standard template for the type. */
   requirements: z.array(ResourceRequirementSchema).max(6).optional(),
   reportedAt: z.iso.datetime().optional(),

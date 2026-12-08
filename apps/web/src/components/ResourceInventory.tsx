@@ -1,14 +1,16 @@
-import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { RESOURCE_CATEGORIES, availableUnits, type DashboardSnapshot, type InventoryLevel, type ResourceCategory } from "@sentinel/shared";
 import { Card, Meter } from "./ui";
 import { SERIES, resourceLabel } from "../lib/format";
-import { CHART_THEME, useTheme } from "../lib/theme";
 import { t } from "../lib/i18n";
+
+const SEGMENTS = [
+  { key: "allocated", label: "Allocated", color: SERIES.allocated },
+  { key: "unavailable", label: "Unavailable", color: SERIES.unavailable },
+  { key: "available", label: "Available", color: SERIES.available },
+] as const;
 
 export function ResourceInventory({ snapshot }: { snapshot: DashboardSnapshot }) {
   const { depots } = snapshot.state;
-  const [theme] = useTheme();
-  const c = CHART_THEME[theme];
   const rows = depots.flatMap((depot) =>
     (Object.entries(depot.inventory) as Array<[ResourceCategory, InventoryLevel]>).map(([category, level]) => ({
       depot,
@@ -17,42 +19,45 @@ export function ResourceInventory({ snapshot }: { snapshot: DashboardSnapshot })
       available: availableUnits(level),
     })),
   );
-  // Chart data: utilisation share per category (stock counts differ by orders of magnitude,
-  // so the chart shows percentages on one axis and the table carries absolute counts).
-  const chartData = RESOURCE_CATEGORIES.map((category) => {
+  // Network-wide totals per category: the question an operator asks first is "how much of X
+  // is left anywhere?"; the per-depot table below answers "where is it?".
+  const network = RESOURCE_CATEGORIES.map((category) => {
     const levels = rows.filter((r) => r.category === category);
-    const total = levels.reduce((s, r) => s + r.level.total, 0);
-    const pct = (n: number) => (total ? Math.round((n / total) * 1000) / 10 : 0);
     return {
-      name: resourceLabel(category),
-      total,
-      Allocated: pct(levels.reduce((s, r) => s + r.level.allocated, 0)),
-      Unavailable: pct(levels.reduce((s, r) => s + r.level.unavailable, 0)),
-      Available: pct(levels.reduce((s, r) => s + r.available, 0)),
+      category,
+      total: levels.reduce((s, r) => s + r.level.total, 0),
+      allocated: levels.reduce((s, r) => s + r.level.allocated, 0),
+      unavailable: levels.reduce((s, r) => s + r.level.unavailable, 0),
+      available: levels.reduce((s, r) => s + r.available, 0),
     };
-  });
+  }).filter((n) => n.total > 0);
 
   return (
     <div className="space-y-6">
-      <Card id="utilisation" title={t("Resource utilisation by category")} subtitle={t("Share of held stock (%) — simulated inventory across all depots")}>
-        <div className="h-72" role="img" aria-label="Stacked bar chart of allocated, unavailable and available share per resource category. The same data is in the table below.">
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={chartData} layout="vertical" margin={{ left: 24, right: 16, top: 8, bottom: 8 }} barCategoryGap={10}>
-              <CartesianGrid horizontal={false} stroke={c.grid} />
-              <XAxis type="number" domain={[0, 100]} allowDataOverflow ticks={[0, 25, 50, 75, 100]} unit="%" tick={{ fill: c.tick, fontSize: 12 }} stroke={c.axis} />
-              <YAxis type="category" dataKey="name" width={140} tick={{ fill: c.label, fontSize: 12 }} stroke={c.axis} />
-              <Tooltip
-                cursor={{ fill: theme === "light" ? "rgba(15,23,42,0.05)" : "rgba(255,255,255,0.04)" }}
-                contentStyle={{ background: c.tooltipBg, border: `1px solid ${c.tooltipBorder}`, borderRadius: 8, color: c.tooltipText }}
-                formatter={(value, name) => [`${value}%`, name]}
-              />
-              <Legend wrapperStyle={{ color: c.tick, fontSize: 12 }} />
-              <Bar isAnimationActive={false} dataKey="Allocated" stackId="s" fill={SERIES.allocated} stroke={c.barStroke} strokeWidth={2} />
-              <Bar isAnimationActive={false} dataKey="Unavailable" stackId="s" fill={SERIES.unavailable} stroke={c.barStroke} strokeWidth={2} />
-              <Bar isAnimationActive={false} dataKey="Available" stackId="s" fill={SERIES.available} stroke={c.barStroke} strokeWidth={2} radius={[0, 4, 4, 0]} />
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
+      <Card id="utilisation" title={t("Network stock by category")} subtitle={t("Simulated inventory summed across all depots")}>
+        <ul className="space-y-3">
+          {network.map((n) => (
+            <li key={n.category} className="grid gap-1 sm:grid-cols-[10rem_1fr_auto] sm:items-center sm:gap-3">
+              <span className="text-sm text-slate-200">{resourceLabel(n.category)}</span>
+              <div className="flex h-3 overflow-hidden rounded-full bg-slate-800" aria-hidden>
+                {SEGMENTS.map((seg) => (
+                  <div key={seg.key} style={{ width: `${(n[seg.key] / n.total) * 100}%`, backgroundColor: seg.color }} />
+                ))}
+              </div>
+              <span className={`text-xs tabular-nums ${n.available === 0 ? "text-amber-300" : "text-slate-300"}`}>
+                {n.available} {t("available")} · {n.allocated} {t("allocated")} · {n.unavailable} {t("unavailable")} / {n.total}
+              </span>
+            </li>
+          ))}
+        </ul>
+        <ul className="mt-3 flex flex-wrap gap-4 text-xs text-slate-400" aria-hidden>
+          {SEGMENTS.map((seg) => (
+            <li key={seg.key} className="flex items-center gap-1.5">
+              <span className="h-2.5 w-2.5 rounded-sm" style={{ backgroundColor: seg.color }} />
+              {t(seg.label)}
+            </li>
+          ))}
+        </ul>
       </Card>
 
       <Card id="inventory-table" title={t("Depot inventory")} subtitle={t("Total = available + allocated + unavailable. Updated by the Resource Management Agent.")}>

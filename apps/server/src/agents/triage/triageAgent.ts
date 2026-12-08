@@ -16,6 +16,8 @@ import {
   POPULATION_SATURATION,
   PRIORITY_THRESHOLDS,
   SCARCITY_POINTS,
+  SEVERE_RISK_MIN_LEVEL,
+  VULNERABLE_PEOPLE_POINTS,
   TYPE_WEIGHTS,
   URGENCY_POINTS_PER_LEVEL,
 } from "../config.js";
@@ -24,9 +26,10 @@ import { required } from "../errors.js";
 
 /**
  * Agent 2 — Triage & Priority Agent.
- * Deterministic, explainable 0–100 score built from five additive factors:
+ * Deterministic, explainable 0–100 score built from six additive factors (capped at 100):
  *   incident type (≤30) + affected population (≤25, log scale) + urgency (≤25)
- *   + life-safety risk (≤15) + network-wide resource scarcity (≤5).
+ *   + life-safety risk (≤15) + vulnerable people (≤10) + network-wide resource scarcity (≤5).
+ * Life-safety floor: severe life-safety risk is never ranked below High, whatever the score.
  */
 
 export function populationPoints(population: number): number {
@@ -93,6 +96,15 @@ export function assessPriority(
       detail: `Life-safety risk reported as ${incident.lifeSafetyRisk}.`,
     },
     {
+      key: "vulnerable_people",
+      label: "Vulnerable people",
+      points: incident.vulnerablePeople ? VULNERABLE_PEOPLE_POINTS : 0,
+      maxPoints: VULNERABLE_PEOPLE_POINTS,
+      detail: incident.vulnerablePeople
+        ? "People who cannot self-evacuate (patients, elderly, young children or trapped casualties) are affected."
+        : "No people unable to self-evacuate were reported.",
+    },
+    {
       key: "resource_scarcity",
       label: "Resource scarcity",
       points: scarce.length > 0 ? SCARCITY_POINTS : 0,
@@ -105,14 +117,19 @@ export function assessPriority(
   ];
 
   const score = Math.min(100, factors.reduce((sum, factor) => sum + factor.points, 0));
-  const level = levelForScore(score);
+  const scored = levelForScore(score);
+  const floorApplies =
+    incident.lifeSafetyRisk === "severe" && PRIORITY_RANK[scored] > PRIORITY_RANK[SEVERE_RISK_MIN_LEVEL];
+  const level = floorApplies ? SEVERE_RISK_MIN_LEVEL : scored;
   const top = [...factors]
     .filter((factor) => factor.points > 0)
     .sort((a, b) => b.points / b.maxPoints - a.points / a.maxPoints || a.key.localeCompare(b.key))
     .slice(0, 3)
     .map((factor) => factor.label.toLowerCase());
   const threshold = PRIORITY_THRESHOLDS.find((t) => t.level === level)?.min ?? 0;
-  const explanation = `${PRIORITY_LABELS[level]} priority (score ${score}/100, threshold ${threshold}). Main drivers: ${top.join(", ") || "none"}.`;
+  const explanation = floorApplies
+    ? `${PRIORITY_LABELS[level]} priority: raised from ${PRIORITY_LABELS[scored]} (score ${score}/100) because severe life-safety risk is never ranked below ${PRIORITY_LABELS[SEVERE_RISK_MIN_LEVEL]}. Main drivers: ${top.join(", ") || "none"}.`
+    : `${PRIORITY_LABELS[level]} priority (score ${score}/100, threshold ${threshold}). Main drivers: ${top.join(", ") || "none"}.`;
 
   return { level, score, factors, explanation, assessedInRun: runId };
 }
