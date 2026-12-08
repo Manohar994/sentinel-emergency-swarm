@@ -1,0 +1,25 @@
+{
+  "name": "sentinel-emergency-swarm",
+  "version": "0.1.0",
+  "private": true,
+  "workspaces": [
+    "packages/shared",
+    "apps/server",
+    "apps/web"
+  ],
+  "scripts": {
+    "dev": "npm run build:shared && concurrently -n shared,server,web -c gray,cyan,green \"npm run dev --workspace=@sentinel/shared\" \"npm run dev --workspace=@sentinel/server\" \"npm run dev --workspace=@sentinel/web\"",
+    "build:shared": "npm run build --workspace=@sentinel/shared",
+    "build:web": "npm run build --workspace=@sentinel/web",
+    "build:server": "npm run build --workspace=@sentinel/server",
+    "build": "npm run build:shared && npm run build:web && npm run build:server",
+    "typecheck": "npm run build:shared && npm run typecheck --workspace=@sentinel/server && npm run typecheck --workspace=@sentinel/web",
+    "test": "npm run build:shared && npm run test --workspace=@sentinel/server && npm run test --workspace=@sentinel/web",
+    "start": "npm run start --workspace=@sentinel/server"
+  },
+  "devDependencies": {
+    "concurrently": "10.1.0",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  }
+}
