@@ -11,7 +11,7 @@ export function Card({ title, subtitle, actions, children, className = "", id }:
   return (
     <section
       aria-labelledby={id && title ? `${id}-title` : undefined}
-      className={`rounded-xl border border-slate-800 bg-slate-900/70 shadow-sm shadow-black/30 ${className}`}
+      className={`theme-card rounded-xl border border-slate-800 bg-slate-900/70 shadow-sm shadow-black/30 ${className}`}
     >
       {(title || actions) && (
         <header className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-800 px-4 py-3">

@@ -1,2 +1,56 @@
 @import "tailwindcss";
 @config "../tailwind.config.ts";
+
+/*
+ * Light theme. The UI is written against Tailwind's slate scale for a dark command center;
+ * in light mode the scale is remapped (950 = page, 900 = cards … 50 = strongest text) to a
+ * cool, low-glare palette, and the pale status tints used as text on dark backgrounds are
+ * remapped to deeper shades that keep WCAG AA contrast on white.
+ */
+:root {
+  color-scheme: dark;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+
+  --color-slate-950: #f3f6fa; /* page background */
+  --color-slate-900: #ffffff; /* cards */
+  --color-slate-800: #e2e8f0; /* borders, active nav */
+  --color-slate-700: #cbd5e1;
+  --color-slate-600: #94a3b8;
+  --color-slate-500: #64748b;
+  --color-slate-400: #475569; /* secondary text */
+  --color-slate-300: #334155;
+  --color-slate-200: #1e293b;
+  --color-slate-100: #0f172a; /* primary text */
+  --color-slate-50: #0b1220;
+
+  /* Status text tints → deeper shades for contrast on light surfaces. */
+  --color-red-200: #b91c1c;
+  --color-red-300: #b91c1c;
+  --color-amber-200: #92400e;
+  --color-amber-300: #a16207;
+  --color-emerald-200: #047857;
+  --color-emerald-300: #047857;
+  --color-sky-200: #0369a1;
+  --color-sky-300: #0369a1;
+  --color-sky-400: #0284c7;
+  --color-orange-300: #c2410c;
+  --color-violet-300: #6d28d9;
+
+  /* Very dark tinted panels → soft tinted panels. */
+  --color-red-950: #fef2f2;
+  --color-emerald-950: #ecfdf5;
+  --color-sky-950: #f0f9ff;
+}
+
+:root[data-theme="light"] body {
+  background: var(--color-slate-950);
+  color: var(--color-slate-100);
+}
+
+/* Cards get a soft shadow in light mode instead of relying on dark contrast. */
+:root[data-theme="light"] .theme-card {
+  box-shadow: 0 1px 2px rgb(15 23 42 / 0.06), 0 1px 3px rgb(15 23 42 / 0.08);
+}

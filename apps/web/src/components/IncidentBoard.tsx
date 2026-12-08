@@ -30,7 +30,7 @@ export function IncidentBoard({ snapshot, onResolve, pending }: {
               role="radio"
               aria-checked={filter === f}
               onClick={() => setFilter(f)}
-              className={`rounded-md px-2.5 py-1 capitalize focus-visible:outline-2 focus-visible:outline-sky-400 ${filter === f ? "bg-slate-700 text-white" : "text-slate-400 hover:text-slate-200"}`}
+              className={`rounded-md px-2.5 py-1 capitalize focus-visible:outline-2 focus-visible:outline-sky-400 ${filter === f ? "bg-slate-700 text-slate-50" : "text-slate-400 hover:text-slate-200"}`}
             >
               {f}
             </button>

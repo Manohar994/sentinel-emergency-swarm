@@ -2,9 +2,12 @@ import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAx
 import { RESOURCE_CATEGORIES, availableUnits, type DashboardSnapshot, type InventoryLevel, type ResourceCategory } from "@sentinel/shared";
 import { Card, Meter } from "./ui";
 import { SERIES, resourceLabel } from "../lib/format";
+import { CHART_THEME, useTheme } from "../lib/theme";
 
 export function ResourceInventory({ snapshot }: { snapshot: DashboardSnapshot }) {
   const { depots } = snapshot.state;
+  const [theme] = useTheme();
+  const c = CHART_THEME[theme];
   const rows = depots.flatMap((depot) =>
     (Object.entries(depot.inventory) as Array<[ResourceCategory, InventoryLevel]>).map(([category, level]) => ({
       depot,
@@ -34,18 +37,18 @@ export function ResourceInventory({ snapshot }: { snapshot: DashboardSnapshot })
         <div className="h-72" role="img" aria-label="Stacked bar chart of allocated, unavailable and available share per resource category. The same data is in the table below.">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={chartData} layout="vertical" margin={{ left: 24, right: 16, top: 8, bottom: 8 }} barCategoryGap={10}>
-              <CartesianGrid horizontal={false} stroke="#303030" />
-              <XAxis type="number" domain={[0, 100]} allowDataOverflow ticks={[0, 25, 50, 75, 100]} unit="%" tick={{ fill: "#9c9c9c", fontSize: 12 }} stroke="#474747" />
-              <YAxis type="category" dataKey="name" width={140} tick={{ fill: "#cbd5e1", fontSize: 12 }} stroke="#474747" />
+              <CartesianGrid horizontal={false} stroke={c.grid} />
+              <XAxis type="number" domain={[0, 100]} allowDataOverflow ticks={[0, 25, 50, 75, 100]} unit="%" tick={{ fill: c.tick, fontSize: 12 }} stroke={c.axis} />
+              <YAxis type="category" dataKey="name" width={140} tick={{ fill: c.label, fontSize: 12 }} stroke={c.axis} />
               <Tooltip
-                cursor={{ fill: "rgba(255,255,255,0.04)" }}
-                contentStyle={{ background: "#0f172a", border: "1px solid #334155", borderRadius: 8, color: "#efefef" }}
+                cursor={{ fill: theme === "light" ? "rgba(15,23,42,0.05)" : "rgba(255,255,255,0.04)" }}
+                contentStyle={{ background: c.tooltipBg, border: `1px solid ${c.tooltipBorder}`, borderRadius: 8, color: c.tooltipText }}
                 formatter={(value, name) => [`${value}%`, name]}
               />
-              <Legend wrapperStyle={{ color: "#9c9c9c", fontSize: 12 }} />
-              <Bar isAnimationActive={false} dataKey="Allocated" stackId="s" fill={SERIES.allocated} stroke="#0f172a" strokeWidth={2} />
-              <Bar isAnimationActive={false} dataKey="Unavailable" stackId="s" fill={SERIES.unavailable} stroke="#0f172a" strokeWidth={2} />
-              <Bar isAnimationActive={false} dataKey="Available" stackId="s" fill={SERIES.available} stroke="#0f172a" strokeWidth={2} radius={[0, 4, 4, 0]} />
+              <Legend wrapperStyle={{ color: c.tick, fontSize: 12 }} />
+              <Bar isAnimationActive={false} dataKey="Allocated" stackId="s" fill={SERIES.allocated} stroke={c.barStroke} strokeWidth={2} />
+              <Bar isAnimationActive={false} dataKey="Unavailable" stackId="s" fill={SERIES.unavailable} stroke={c.barStroke} strokeWidth={2} />
+              <Bar isAnimationActive={false} dataKey="Available" stackId="s" fill={SERIES.available} stroke={c.barStroke} strokeWidth={2} radius={[0, 4, 4, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </div>

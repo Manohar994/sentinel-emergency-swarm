@@ -9,6 +9,7 @@ import { Logistics } from "./components/Logistics";
 import { SimulationControls } from "./components/SimulationControls";
 import { Timeline } from "./components/Timeline";
 import { buttonStyles } from "./components/ui";
+import { useTheme } from "./lib/theme";
 
 // Leaflet is only needed on the map page; load it on demand.
 const ResourceInventory = lazy(() =>
@@ -75,6 +76,7 @@ export function App() {
             </div>
           </div>
           <p className="hidden text-xs italic text-slate-400 lg:block">One emergency. Multiple intelligent agents. One coordinated response.</p>
+          <ThemeToggle />
           {snapshot && (
             <div className="ml-auto flex flex-wrap items-center gap-3 text-xs" role="status" aria-label="System status">
               {snapshot.state.plan && (
@@ -102,7 +104,7 @@ export function App() {
                     go(s.id);
                   }}
                   aria-current={section === s.id ? "page" : undefined}
-                  className={`block whitespace-nowrap rounded-md px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-sky-400 ${section === s.id ? "bg-slate-800 text-white" : "text-slate-400 hover:bg-slate-900 hover:text-slate-200"}`}
+                  className={`block whitespace-nowrap rounded-md px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-sky-400 ${section === s.id ? "bg-slate-800 text-slate-50" : "text-slate-400 hover:bg-slate-900 hover:text-slate-200"}`}
                 >
                   {s.label}
                   {s.id === "incidents" && snapshot ? <span className="ml-1.5 rounded bg-slate-700 px-1.5 text-xs tabular-nums">{snapshot.stats.activeIncidents}</span> : null}
@@ -171,5 +173,22 @@ export function App() {
         SENTINEL · deterministic multi-agent simulation · map data © OpenStreetMap contributors
       </footer>
     </div>
+  );
+}
+
+function ThemeToggle() {
+  const [theme, toggle] = useTheme();
+  const next = theme === "dark" ? "light" : "dark";
+  return (
+    <button
+      type="button"
+      onClick={toggle}
+      aria-label={`Switch to ${next} mode`}
+      title={`Switch to ${next} mode`}
+      className="order-last inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs font-medium text-slate-200 hover:bg-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"
+    >
+      <span aria-hidden>{theme === "dark" ? "☀" : "☾"}</span>
+      {theme === "dark" ? "Light mode" : "Dark mode"}
+    </button>
   );
 }
