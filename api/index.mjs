@@ -41,7 +41,9 @@ export default async function handler(req, res) {
     console.error(`[sentinel] startup failed: ${err instanceof Error ? err.message : String(err)}`);
     res.statusCode = 503;
     res.setHeader("Content-Type", "application/json");
-    res.end(JSON.stringify({ error: { code: "SERVICE_UNAVAILABLE", message: "Service is starting or misconfigured" } }));
+    res.end(
+      JSON.stringify({ error: { code: "SERVICE_UNAVAILABLE", message: "Service is starting or misconfigured" } }),
+    );
     return;
   }
   stripRewriteQuery(req);

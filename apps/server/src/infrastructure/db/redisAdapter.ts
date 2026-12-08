@@ -1,4 +1,9 @@
-import { ConcurrentUpdateError, type CommitPrecondition, type DatabaseAdapter, type WriteOperation } from "./adapter.js";
+import {
+  type CommitPrecondition,
+  ConcurrentUpdateError,
+  type DatabaseAdapter,
+  type WriteOperation,
+} from "./adapter.js";
 
 /**
  * Redis persistence over the Upstash REST API (what Vercel's Upstash/KV integration provides).
@@ -100,7 +105,13 @@ export class RedisRestDatabaseAdapter implements DatabaseAdapter {
   async commit(operations: WriteOperation[], precondition?: CommitPrecondition): Promise<void> {
     const keys: string[] = [precondition ? this.key(precondition.collection) : this.key("meta")];
     const args: string[] = precondition
-      ? ["1", precondition.id, precondition.expected === null || precondition.expected === undefined ? "" : JSON.stringify(precondition.expected)]
+      ? [
+          "1",
+          precondition.id,
+          precondition.expected === null || precondition.expected === undefined
+            ? ""
+            : JSON.stringify(precondition.expected),
+        ]
       : ["0", "", ""];
     for (const op of operations) {
       keys.push(this.key(op.collection));

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { assessPriority, levelForScore, populationPoints } from "../../src/agents/triage/triageAgent.js";
 import { buildDepots } from "../../src/agents/scenario.js";
+import { assessPriority, levelForScore, populationPoints } from "../../src/agents/triage/triageAgent.js";
 import { initialState } from "../helpers.js";
 
 describe("Triage & Priority Agent", () => {
@@ -15,7 +15,12 @@ describe("Triage & Priority Agent", () => {
     for (const incident of state.incidents) {
       const p = incident.priority!;
       expect(p.factors).toHaveLength(6);
-      expect(Math.min(100, p.factors.reduce((s, f) => s + f.points, 0))).toBe(p.score);
+      expect(
+        Math.min(
+          100,
+          p.factors.reduce((s, f) => s + f.points, 0),
+        ),
+      ).toBe(p.score);
       for (const f of p.factors) {
         expect(f.points).toBeLessThanOrEqual(f.maxPoints);
         expect(f.detail.length).toBeGreaterThan(5);

@@ -1,6 +1,6 @@
 import { vi } from "vitest";
-import initial from "./fixtures/initial.json";
 import afterCritical from "./fixtures/afterCritical.json";
+import initial from "./fixtures/initial.json";
 
 export const fixtures = { initial, afterCritical };
 
@@ -17,7 +17,8 @@ export function mockApi(override?: Handler) {
     if (custom) return json(custom.status, custom.body);
     if (url.startsWith("/api/state")) return json(200, { ok: true, data: initial.snapshot });
     if (url.startsWith("/api/history")) return json(200, { ok: true, data: initial.history });
-    if (url === "/api/simulation/events" && init?.method === "POST") return json(200, { ok: true, data: afterCritical });
+    if (url === "/api/simulation/events" && init?.method === "POST")
+      return json(200, { ok: true, data: afterCritical });
     return json(404, { ok: false, error: { code: "NOT_FOUND", message: "not mocked" } });
   });
   vi.stubGlobal("fetch", fetchMock);

@@ -9,10 +9,7 @@ describe("Express app middleware ordering & error handling", () => {
   it("returns 400 JSON for malformed JSON payloads before route matching", async () => {
     const { app } = await testApp();
 
-    const response = await request(app)
-      .post("/api/health")
-      .set("Content-Type", "application/json")
-      .send('{"broken":');
+    const response = await request(app).post("/api/health").set("Content-Type", "application/json").send('{"broken":');
 
     expect(response.status).toBe(400);
     expect(response.body).toEqual({ ok: false, error: { code: "INVALID_JSON", message: "Invalid JSON payload" } });
@@ -74,7 +71,12 @@ describe("Production static serving", () => {
     const { buildApp } = await import("../src/app.js");
     const { testConfig, fixedClock } = await import("./helpers.js");
     const { InMemoryDatabaseAdapter } = await import("../src/infrastructure/db/index.js");
-    const { app } = await buildApp({ config: testConfig(), db: new InMemoryDatabaseAdapter(), now: fixedClock(), webDistDir: dir });
+    const { app } = await buildApp({
+      config: testConfig(),
+      db: new InMemoryDatabaseAdapter(),
+      now: fixedClock(),
+      webDistDir: dir,
+    });
 
     const home = await request(app).get("/");
     expect(home.status).toBe(200);

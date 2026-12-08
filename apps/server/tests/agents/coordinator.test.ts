@@ -1,8 +1,13 @@
-import { describe, expect, it } from "vitest";
 import { AGENT_IDS, type SwarmState } from "@sentinel/shared";
-import { coordinate, PIPELINE, verifyConsistency, type PipelineStage } from "../../src/agents/orchestrator/coordinator.js";
-import { CRITICAL_EMERGENCY_REPORT } from "../../src/agents/scenario.js";
+import { describe, expect, it } from "vitest";
 import { DomainError } from "../../src/agents/errors.js";
+import {
+  coordinate,
+  PIPELINE,
+  type PipelineStage,
+  verifyConsistency,
+} from "../../src/agents/orchestrator/coordinator.js";
+import { CRITICAL_EMERGENCY_REPORT } from "../../src/agents/scenario.js";
 import { applyAll, fixedClock, initialState } from "../helpers.js";
 
 describe("Swarm Coordinator", () => {
@@ -33,7 +38,9 @@ describe("Swarm Coordinator", () => {
   });
 
   it("passes data between agents: intake output is triaged, then allocated in the same run", () => {
-    const { state, runs } = applyAll(initialState(), [{ type: "new_critical_emergency", report: CRITICAL_EMERGENCY_REPORT }]);
+    const { state, runs } = applyAll(initialState(), [
+      { type: "new_critical_emergency", report: CRITICAL_EMERGENCY_REPORT },
+    ]);
     const id = state.incidents.at(-1)!.id;
     const kinds = runs[0]!.changes.filter((c) => c.subjectId === id || c.after?.includes(id)).map((c) => c.kind);
     expect(kinds[0]).toBe("incident_registered");
@@ -108,7 +115,12 @@ describe("Swarm Coordinator", () => {
     const ids = state.allocations.map((a) => a.id);
     expect(new Set(ids).size).toBe(ids.length);
     expect(state.allocations.filter((a) => a.status !== "active").length).toBeGreaterThan(0);
-    expect(state.events.map((e) => e.type)).toEqual(["initial_assessment", "new_critical_emergency", "road_closure", "incident_resolved"]);
+    expect(state.events.map((e) => e.type)).toEqual([
+      "initial_assessment",
+      "new_critical_emergency",
+      "road_closure",
+      "incident_resolved",
+    ]);
     const reroute = runs[1]!.changes.find((c) => c.kind === "allocation_rerouted")!;
     expect(reroute.before).toBeTruthy();
     expect(reroute.after).toBeTruthy();
@@ -116,7 +128,9 @@ describe("Swarm Coordinator", () => {
   });
 
   it("resolution returns reusable assets, consumes supplies, and re-plans freed stock", () => {
-    const after = applyAll(initialState(), [{ type: "new_critical_emergency", report: CRITICAL_EMERGENCY_REPORT }]).state;
+    const after = applyAll(initialState(), [
+      { type: "new_critical_emergency", report: CRITICAL_EMERGENCY_REPORT },
+    ]).state;
     const { state, runs } = applyAll(after, [{ type: "incident_resolved", incidentId: "INC-0002" }]);
     const flood = state.allocations.filter((a) => a.incidentId === "INC-0002");
     expect(flood.find((a) => a.category === "personnel")!.status).toBe("returned");
@@ -148,7 +162,7 @@ describe("Critical business invariants under random event sequences", () => {
       return s / 2 ** 32;
     };
   }
-  const pick = <T,>(r: () => number, xs: readonly T[]) => xs[Math.floor(r() * xs.length)]!;
+  const pick = <T>(r: () => number, xs: readonly T[]) => xs[Math.floor(r() * xs.length)]!;
 
   it.each([1, 2, 3, 4, 5, 6, 7, 8])("seed %i: never negative, never over-allocated, ledgers consistent", (seed) => {
     const rand = lcg(seed);
@@ -161,13 +175,25 @@ describe("Critical business invariants under random event sequences", () => {
       const active = state.incidents.filter((x) => x.status === "active");
       const event =
         roll < 0.2
-          ? { type: "new_critical_emergency" as const, report: { ...CRITICAL_EMERGENCY_REPORT, title: `Collapse ${seed}-${i}`, location: { lat: 13.04 + rand() * 0.06, lng: 80.2 + rand() * 0.06 } } }
+          ? {
+              type: "new_critical_emergency" as const,
+              report: {
+                ...CRITICAL_EMERGENCY_REPORT,
+                title: `Collapse ${seed}-${i}`,
+                location: { lat: 13.04 + rand() * 0.06, lng: 80.2 + rand() * 0.06 },
+              },
+            }
           : roll < 0.4
             ? { type: "road_closure" as const, roadId: pick(rand, state.roads).id }
             : roll < 0.55
               ? { type: "depot_stock_out" as const, depotId: depot.id, category: pick(rand, categories) }
               : roll < 0.75
-                ? { type: "resource_unavailable" as const, depotId: depot.id, category: pick(rand, categories), quantity: 1 + Math.floor(rand() * 5) }
+                ? {
+                    type: "resource_unavailable" as const,
+                    depotId: depot.id,
+                    category: pick(rand, categories),
+                    quantity: 1 + Math.floor(rand() * 5),
+                  }
                 : active.length
                   ? { type: "incident_resolved" as const, incidentId: pick(rand, active).id }
                   : { type: "manual_reassessment" as const };

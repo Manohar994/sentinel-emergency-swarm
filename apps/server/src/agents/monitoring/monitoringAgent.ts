@@ -1,13 +1,13 @@
 import {
-  RESOURCE_LABELS,
-  availableUnits,
   type Alert,
+  availableUnits,
   type InventoryLevel,
+  RESOURCE_LABELS,
   type ResourceCategory,
   type SwarmState,
 } from "@sentinel/shared";
 import { DISRUPTION_ETA_INCREASE_RATIO, LOW_STOCK_RATIO } from "../config.js";
-import { recordChange, type AgentOutcome, type RunContext } from "../context.js";
+import { type AgentOutcome, type RunContext, recordChange } from "../context.js";
 import { unmetRequirements } from "../logistics/logisticsAgent.js";
 import { closeAllocation } from "../resource/resourceAgent.js";
 import { planRoute } from "../route/routeAgent.js";
@@ -51,7 +51,9 @@ export function runMonitoringReassessment(ctx: RunContext): AgentOutcome {
   return {
     status: "completed",
     input: `${active + released} active allocation(s) checked against routes and incident status`,
-    decision: released ? `Flagged and released ${released} unsuitable allocation(s) for reassessment` : "No reassessment needed",
+    decision: released
+      ? `Flagged and released ${released} unsuitable allocation(s) for reassessment`
+      : "No reassessment needed",
     reasons,
   };
 }

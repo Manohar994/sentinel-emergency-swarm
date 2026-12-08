@@ -1,5 +1,5 @@
-import type { Response } from "express";
 import type { ApiErrorBody } from "@sentinel/shared";
+import type { Response } from "express";
 
 export function sendOk<T>(res: Response, data: T, status = 200): void {
   res.status(status).json({ ok: true, data });

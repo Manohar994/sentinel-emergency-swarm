@@ -1,13 +1,8 @@
 import type { Depot, Incident, ResourceCategory, Road, RoutePlan, SwarmState } from "@sentinel/shared";
-import {
-  DISPATCH_MINUTES,
-  MAX_FEASIBLE_ETA_MINUTES,
-  ROAD_DISTANCE_FACTOR,
-  TRAVEL_SPEED_KMH,
-} from "../config.js";
+import { DISPATCH_MINUTES, MAX_FEASIBLE_ETA_MINUTES, ROAD_DISTANCE_FACTOR, TRAVEL_SPEED_KMH } from "../config.js";
+import { type AgentOutcome, type RunContext, recordChange } from "../context.js";
 import { DomainError } from "../errors.js";
 import { haversineKm, round } from "../geo.js";
-import { recordChange, type AgentOutcome, type RunContext } from "../context.js";
 
 /**
  * Agent 4 — Route Intelligence Agent.

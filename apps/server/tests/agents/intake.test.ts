@@ -1,9 +1,9 @@
-import { describe, expect, it } from "vitest";
 import type { IncidentReport } from "@sentinel/shared";
-import { coordinate } from "../../src/agents/orchestrator/coordinator.js";
-import { normalizeRequirements, validateReport } from "../../src/agents/intake/intakeAgent.js";
-import { DomainError } from "../../src/agents/errors.js";
+import { describe, expect, it } from "vitest";
 import { MAX_ACTIVE_INCIDENTS } from "../../src/agents/config.js";
+import { DomainError } from "../../src/agents/errors.js";
+import { normalizeRequirements, validateReport } from "../../src/agents/intake/intakeAgent.js";
+import { coordinate } from "../../src/agents/orchestrator/coordinator.js";
 import { fixedClock, initialState } from "../helpers.js";
 
 const valid: IncidentReport = {
@@ -32,7 +32,9 @@ describe("Incident Intake Agent", () => {
       const domain = err as DomainError;
       expect(domain.code).toBe("VALIDATION_FAILED");
       const paths = domain.details.map((d) => d.path);
-      expect(paths).toEqual(expect.arrayContaining(["title", "locationName", "location", "affectedPopulation", "urgency"]));
+      expect(paths).toEqual(
+        expect.arrayContaining(["title", "locationName", "location", "affectedPopulation", "urgency"]),
+      );
     }
   });
 
@@ -44,11 +46,15 @@ describe("Incident Intake Agent", () => {
   });
 
   it("rejects locations outside the simulation area", () => {
-    expect(() => validateReport({ ...valid, location: { lat: 51.5, lng: -0.12 } })).toThrow(/outside the simulation area/);
+    expect(() => validateReport({ ...valid, location: { lat: 51.5, lng: -0.12 } })).toThrow(
+      /outside the simulation area/,
+    );
   });
 
   it("applies the type template when no requirements are given and merges duplicates", () => {
-    expect(normalizeRequirements("food_shortage", undefined).requirements).toEqual([{ category: "food_package", quantity: 100 }]);
+    expect(normalizeRequirements("food_shortage", undefined).requirements).toEqual([
+      { category: "food_package", quantity: 100 },
+    ]);
     const merged = normalizeRequirements("flooding", [
       { category: "rescue_boat", quantity: 2 },
       { category: "rescue_boat", quantity: 1 },
@@ -58,7 +64,9 @@ describe("Incident Intake Agent", () => {
   });
 
   it("rejects resources that are unsuitable for the incident type", () => {
-    expect(() => normalizeRequirements("power_outage", [{ category: "rescue_boat", quantity: 1 }])).toThrow(/not suitable/);
+    expect(() => normalizeRequirements("power_outage", [{ category: "rescue_boat", quantity: 1 }])).toThrow(
+      /not suitable/,
+    );
   });
 
   it("generates unique sequential ids and attaches the nearest junction", () => {

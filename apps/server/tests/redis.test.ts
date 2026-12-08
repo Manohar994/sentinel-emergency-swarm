@@ -1,11 +1,17 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { loadServerConfig } from "../src/config/env.js";
 import { ConcurrentUpdateError } from "../src/infrastructure/db/adapter.js";
 import { RedisRestDatabaseAdapter } from "../src/infrastructure/db/redisAdapter.js";
 import { SwarmRepository } from "../src/infrastructure/persistence/swarmRepository.js";
 import { SwarmService } from "../src/services/swarmService.js";
-import { loadServerConfig } from "../src/config/env.js";
 import { fixedClock } from "./helpers.js";
-import { EMULATOR_TOKEN, EMULATOR_URL, hasRedis, startUpstashEmulator, type UpstashEmulator } from "./support/upstashEmulator.js";
+import {
+  EMULATOR_TOKEN,
+  EMULATOR_URL,
+  hasRedis,
+  startUpstashEmulator,
+  type UpstashEmulator,
+} from "./support/upstashEmulator.js";
 
 describe("Redis configuration", () => {
   it("accepts the variable names Vercel's Upstash integration injects", () => {
@@ -36,7 +42,8 @@ describe("Redis configuration", () => {
       url: "https://example.invalid",
       token: "t",
       prefix: "p:",
-      fetchImpl: (async () => new Response(JSON.stringify({ error: "secret detail" }), { status: 400 })) as typeof fetch,
+      fetchImpl: (async () =>
+        new Response(JSON.stringify({ error: "secret detail" }), { status: 400 })) as typeof fetch,
     });
     await expect(db.get("c", "a")).rejects.toThrow("Redis command HGET failed (HTTP 400)");
     expect(await db.ping()).toBe(false);
@@ -87,7 +94,11 @@ describe.runIf(hasRedis)("Redis adapter against a real redis-server", () => {
       { collection: "meta", id: "version", expected: null },
     );
     await expect(
-      db.commit([{ type: "set", collection: "c", id: "a", value: { n: 99 } }], { collection: "meta", id: "version", expected: null }),
+      db.commit([{ type: "set", collection: "c", id: "a", value: { n: 99 } }], {
+        collection: "meta",
+        id: "version",
+        expected: null,
+      }),
     ).rejects.toBeInstanceOf(ConcurrentUpdateError);
     await expect(
       db.commit([{ type: "set", collection: "c", id: "a", value: { n: 99 } }], {

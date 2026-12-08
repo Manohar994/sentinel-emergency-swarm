@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { FirestoreDatabaseAdapter, type FirestoreClient } from "../src/infrastructure/db/firestoreAdapter.js";
+import { loadServerConfig } from "../src/config/env.js";
+import { type FirestoreClient, FirestoreDatabaseAdapter } from "../src/infrastructure/db/firestoreAdapter.js";
 import { InMemoryDatabaseAdapter } from "../src/infrastructure/db/index.js";
 import { SwarmRepository } from "../src/infrastructure/persistence/swarmRepository.js";
 import { SwarmService } from "../src/services/swarmService.js";
-import { loadServerConfig } from "../src/config/env.js";
 import { fixedClock } from "./helpers.js";
 
 /** In-process fake of the subset of the Firestore client the adapter uses. */
@@ -108,7 +108,12 @@ describe("Swarm persistence", () => {
 describe("Environment validation", () => {
   it("applies safe defaults", () => {
     const config = loadServerConfig({});
-    expect(config).toMatchObject({ NODE_ENV: "development", PORT: 3001, DB_ADAPTER: "memory", PUBLIC_DEMO_MODE: false });
+    expect(config).toMatchObject({
+      NODE_ENV: "development",
+      PORT: 3001,
+      DB_ADAPTER: "memory",
+      PUBLIC_DEMO_MODE: false,
+    });
   });
 
   it("refuses production without an operator token or explicit public demo mode", () => {

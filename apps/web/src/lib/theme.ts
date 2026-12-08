@@ -18,7 +18,9 @@ function storedTheme(): Theme | null {
 export function initialTheme(): Theme {
   const saved = storedTheme();
   if (saved) return saved;
-  return typeof window.matchMedia === "function" && window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+  return typeof window.matchMedia === "function" && window.matchMedia("(prefers-color-scheme: light)").matches
+    ? "light"
+    : "dark";
 }
 
 export function currentTheme(): Theme {

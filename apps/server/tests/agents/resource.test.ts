@@ -1,7 +1,7 @@
-import { describe, expect, it } from "vitest";
 import { availableUnits } from "@sentinel/shared";
-import { reserve, suitability, verifyInventory } from "../../src/agents/resource/resourceAgent.js";
+import { describe, expect, it } from "vitest";
 import { DomainError } from "../../src/agents/errors.js";
+import { reserve, suitability, verifyInventory } from "../../src/agents/resource/resourceAgent.js";
 import { applyAll, initialState } from "../helpers.js";
 
 describe("Resource Management Agent", () => {
@@ -51,13 +51,17 @@ describe("Resource Management Agent", () => {
   });
 
   it("a depot stock-out empties stock and invalidates dependent allocations", () => {
-    const { state } = applyAll(initialState(), [{ type: "depot_stock_out", depotId: "D-MED", category: "medical_kit" }]);
+    const { state } = applyAll(initialState(), [
+      { type: "depot_stock_out", depotId: "D-MED", category: "medical_kit" },
+    ]);
     const kits = state.depots.find((d) => d.id === "D-MED")!.inventory.medical_kit!;
     expect(kits).toEqual({ total: 0, allocated: 0, unavailable: 0 });
     const invalidated = state.allocations.filter((a) => a.status === "invalidated");
     expect(invalidated.map((a) => a.category)).toEqual(["medical_kit"]);
     // Re-planned from the only other depot holding kits.
-    const replacement = state.allocations.find((a) => a.status === "active" && a.category === "medical_kit" && a.incidentId === "INC-0001");
+    const replacement = state.allocations.find(
+      (a) => a.status === "active" && a.category === "medical_kit" && a.incidentId === "INC-0001",
+    );
     expect(replacement?.depotId).toBe("D-SUP");
     expect(replacement?.quantity).toBe(20);
   });

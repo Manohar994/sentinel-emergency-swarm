@@ -70,7 +70,9 @@ describe("State-changing APIs", () => {
 
   it("POST /api/incidents rejects schema-invalid bodies with 400 and field details", async () => {
     const { app } = await testApp();
-    const res = await request(app).post("/api/incidents").send({ ...report, urgency: 11, extra: 1 });
+    const res = await request(app)
+      .post("/api/incidents")
+      .send({ ...report, urgency: 11, extra: 1 });
     expect(res.status).toBe(400);
     expect(res.body.error.code).toBe("VALIDATION_ERROR");
     expect(res.body.error.details.length).toBeGreaterThan(0);
@@ -100,7 +102,9 @@ describe("State-changing APIs", () => {
     expect(closure.status).toBe(200);
     expect(closure.body.data.run.changes.map((c: { kind: string }) => c.kind)).toContain("allocation_rerouted");
 
-    const stockOut = await request(app).post("/api/simulation/events").send({ type: "depot_stock_out", depotId: "D-MED", category: "medical_kit" });
+    const stockOut = await request(app)
+      .post("/api/simulation/events")
+      .send({ type: "depot_stock_out", depotId: "D-MED", category: "medical_kit" });
     expect(stockOut.status).toBe(200);
     expect(stockOut.body.data.snapshot.state.plan.status).toBe("critical_gaps");
 
@@ -109,7 +113,9 @@ describe("State-changing APIs", () => {
       .send({ type: "resource_unavailable", depotId: "D-RES", category: "rescue_boat", quantity: 2 });
     expect(unavailable.status).toBe(200);
 
-    const resolved = await request(app).post("/api/simulation/events").send({ type: "incident_resolved", incidentId: "INC-0002" });
+    const resolved = await request(app)
+      .post("/api/simulation/events")
+      .send({ type: "incident_resolved", incidentId: "INC-0002" });
     expect(resolved.status).toBe(200);
     expect(resolved.body.data.run.changes.map((c: { kind: string }) => c.kind)).toContain("allocation_closed");
 
@@ -125,10 +131,18 @@ describe("State-changing APIs", () => {
 
   it("maps domain errors to 404 / 409", async () => {
     const { app } = await testApp();
-    expect((await request(app).post("/api/simulation/events").send({ type: "road_closure", roadId: "R-99" })).status).toBe(404);
+    expect(
+      (await request(app).post("/api/simulation/events").send({ type: "road_closure", roadId: "R-99" })).status,
+    ).toBe(404);
     expect((await request(app).post("/api/incidents/INC-0003/resolve")).status).toBe(200);
     expect((await request(app).post("/api/incidents/INC-0003/resolve")).status).toBe(409);
-    expect((await request(app).post("/api/simulation/events").send({ type: "depot_stock_out", depotId: "D-MED", category: "rescue_boat" })).status).toBe(404);
+    expect(
+      (
+        await request(app)
+          .post("/api/simulation/events")
+          .send({ type: "depot_stock_out", depotId: "D-MED", category: "rescue_boat" })
+      ).status,
+    ).toBe(404);
     expect((await request(app).post("/api/simulation/events").send({ type: "teleport" })).status).toBe(400);
   });
 
@@ -148,7 +162,18 @@ describe("State-changing APIs", () => {
       Array.from({ length: 8 }, (_, i) =>
         request(app)
           .post("/api/simulation/events")
-          .send({ type: "new_critical_emergency", incident: { type: "infrastructure_damage", title: `Collapse ${i}`, locationName: "Zone (fictional)", location: { lat: 13.05 + i * 0.005, lng: 80.22 }, affectedPopulation: 400, urgency: 5, lifeSafetyRisk: "severe" } }),
+          .send({
+            type: "new_critical_emergency",
+            incident: {
+              type: "infrastructure_damage",
+              title: `Collapse ${i}`,
+              locationName: "Zone (fictional)",
+              location: { lat: 13.05 + i * 0.005, lng: 80.22 },
+              affectedPopulation: 400,
+              urgency: 5,
+              lifeSafetyRisk: "severe",
+            },
+          }),
       ),
     );
     expect(responses.every((r) => r.status === 200)).toBe(true);

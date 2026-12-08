@@ -1,8 +1,8 @@
 import {
-  PRIORITY_LABELS,
-  RESOURCE_LABELS,
   type AlertSeverity,
+  PRIORITY_LABELS,
   type PriorityLevel,
+  RESOURCE_LABELS,
   type ResourceCategory,
   type ServiceStatus,
 } from "@sentinel/shared";
@@ -15,7 +15,12 @@ export function formatTime(iso: string | null | undefined): string {
 
 export function formatDateTime(iso: string | null | undefined): string {
   if (!iso) return "—";
-  return new Date(iso).toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+  return new Date(iso).toLocaleString(undefined, {
+    month: "short",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
 }
 
 export const resourceLabel = (c: ResourceCategory) => RESOURCE_LABELS[c];
@@ -24,7 +29,12 @@ export const priorityLabel = (p: PriorityLevel) => PRIORITY_LABELS[p];
 /** Status colours (reserved for state, always paired with a text label). */
 export const PRIORITY_STYLE: Record<PriorityLevel, { badge: string; dot: string; hex: string; icon: string }> = {
   critical: { badge: "bg-red-500/15 text-red-300 ring-red-500/40", dot: "bg-red-500", hex: "#dc3c3d", icon: "▲" },
-  high: { badge: "bg-orange-500/15 text-orange-300 ring-orange-500/40", dot: "bg-orange-400", hex: "#f18a59", icon: "◆" },
+  high: {
+    badge: "bg-orange-500/15 text-orange-300 ring-orange-500/40",
+    dot: "bg-orange-400",
+    hex: "#f18a59",
+    icon: "◆",
+  },
   medium: { badge: "bg-amber-400/15 text-amber-200 ring-amber-400/40", dot: "bg-amber-400", hex: "#fbb315", icon: "●" },
   low: { badge: "bg-slate-500/20 text-slate-300 ring-slate-500/40", dot: "bg-slate-400", hex: "#94a3b8", icon: "○" },
 };

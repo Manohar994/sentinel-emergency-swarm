@@ -1,4 +1,9 @@
-import { ConcurrentUpdateError, type CommitPrecondition, type DatabaseAdapter, type WriteOperation } from "./adapter.js";
+import {
+  type CommitPrecondition,
+  ConcurrentUpdateError,
+  type DatabaseAdapter,
+  type WriteOperation,
+} from "./adapter.js";
 
 /**
  * In-memory development DatabaseAdapter.

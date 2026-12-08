@@ -1,10 +1,4 @@
-import type {
-  ApiErrorBody,
-  DashboardSnapshot,
-  IncidentReport,
-  SimulationEventInput,
-  SwarmRun,
-} from "@sentinel/shared";
+import type { ApiErrorBody, DashboardSnapshot, IncidentReport, SimulationEventInput, SwarmRun } from "@sentinel/shared";
 
 const TOKEN_KEY = "sentinel.operatorToken";
 
@@ -47,7 +41,10 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   if (token && init.method === "POST") headers.Authorization = `Bearer ${token}`;
   let res: Response;
   try {
-    res = await fetch(`/api${path}`, { ...init, headers: { ...headers, ...(init.headers as Record<string, string> | undefined) } });
+    res = await fetch(`/api${path}`, {
+      ...init,
+      headers: { ...headers, ...(init.headers as Record<string, string> | undefined) },
+    });
   } catch {
     throw new ApiError(0, "NETWORK", "Cannot reach the SENTINEL server");
   }
@@ -59,7 +56,13 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   }
   if (!res.ok || !body || (body as { ok?: boolean }).ok !== true) {
     const err = (body as ApiErrorBody | null)?.error;
-    throw new ApiError(res.status, err?.code ?? "HTTP_ERROR", err?.message ?? `Request failed (HTTP ${res.status})`, err?.details ?? [], err?.runId);
+    throw new ApiError(
+      res.status,
+      err?.code ?? "HTTP_ERROR",
+      err?.message ?? `Request failed (HTTP ${res.status})`,
+      err?.details ?? [],
+      err?.runId,
+    );
   }
   return (body as { data: T }).data;
 }
@@ -76,7 +79,8 @@ export const api = {
     request<MutationResult>("/simulation/events", { method: "POST", body: JSON.stringify(input) }),
   reportIncident: (report: IncidentReport) =>
     request<MutationResult>("/incidents", { method: "POST", body: JSON.stringify(report) }),
-  resolveIncident: (id: string) => request<MutationResult>(`/incidents/${encodeURIComponent(id)}/resolve`, { method: "POST" }),
+  resolveIncident: (id: string) =>
+    request<MutationResult>(`/incidents/${encodeURIComponent(id)}/resolve`, { method: "POST" }),
   reassess: () => request<MutationResult>("/swarm/assess", { method: "POST" }),
   reset: () => request<MutationResult>("/simulation/reset", { method: "POST" }),
 };

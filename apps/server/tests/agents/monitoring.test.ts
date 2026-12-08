@@ -28,7 +28,9 @@ describe("Monitoring & Reassessment Agent", () => {
   });
 
   it("flags unresolved demand and low stock after a resource becomes unavailable", () => {
-    const { state } = applyAll(initialState(), [{ type: "resource_unavailable", depotId: "D-RES", category: "rescue_boat", quantity: 4 }]);
+    const { state } = applyAll(initialState(), [
+      { type: "resource_unavailable", depotId: "D-RES", category: "rescue_boat", quantity: 4 },
+    ]);
     const kinds = state.alerts.map((a) => a.kind);
     expect(kinds).toContain("unresolved_incident");
     expect(kinds).toContain("resource_shortage");

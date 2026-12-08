@@ -1,10 +1,10 @@
 import {
   INCIDENT_TYPE_LABELS,
-  IncidentReportSchema,
-  RESOURCE_LABELS,
   type Incident,
+  IncidentReportSchema,
   type Junction,
   type NormalizedIncidentReport,
+  RESOURCE_LABELS,
   type ResourceCategory,
   type ResourceRequirement,
 } from "@sentinel/shared";
@@ -15,9 +15,9 @@ import {
   SIMULATION_BOUNDS,
   SUITABILITY,
 } from "../config.js";
+import { type AgentOutcome, type RunContext, recordChange, skipped } from "../context.js";
 import { DomainError } from "../errors.js";
 import { haversineKm } from "../geo.js";
-import { recordChange, skipped, type AgentOutcome, type RunContext } from "../context.js";
 
 /**
  * Agent 1 — Incident Intake Agent.
@@ -118,11 +118,9 @@ export function registerIncident(ctx: RunContext, raw: unknown): IntakeResult {
       haversineKm(incident.location, report.location) < 0.25,
   );
   if (duplicate) {
-    throw new DomainError(
-      "CONFLICT",
-      `This incident appears to duplicate active incident ${duplicate.id}`,
-      [{ path: "title", message: `Same type, title and location as ${duplicate.id}` }],
-    );
+    throw new DomainError("CONFLICT", `This incident appears to duplicate active incident ${duplicate.id}`, [
+      { path: "title", message: `Same type, title and location as ${duplicate.id}` },
+    ]);
   }
 
   const activeCount = ctx.state.incidents.filter((incident) => incident.status === "active").length;

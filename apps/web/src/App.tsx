@@ -1,16 +1,16 @@
-import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import type { Incident } from "@sentinel/shared";
+import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import { api } from "./api/client";
-import { useSwarm } from "./hooks/useSwarm";
-import { Overview } from "./components/Overview";
-import { IncidentBoard } from "./components/IncidentBoard";
 import { AgentActivity } from "./components/AgentActivity";
+import { IncidentBoard } from "./components/IncidentBoard";
 import { Logistics } from "./components/Logistics";
+import { Overview } from "./components/Overview";
 import { SimulationControls } from "./components/SimulationControls";
 import { Timeline } from "./components/Timeline";
 import { buttonStyles } from "./components/ui";
+import { useSwarm } from "./hooks/useSwarm";
+import { LANGUAGES, type Lang, setLang, t, useLang } from "./lib/i18n";
 import { useTheme } from "./lib/theme";
-import { LANGUAGES, setLang, t, useLang, type Lang } from "./lib/i18n";
 
 // Leaflet is only needed on the map page; load it on demand.
 const ResourceInventory = lazy(() =>
@@ -65,19 +65,31 @@ export function App() {
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100">
-      <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded focus:bg-sky-600 focus:px-3 focus:py-2">
+      <a
+        href="#main"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded focus:bg-sky-600 focus:px-3 focus:py-2"
+      >
         Skip to content
       </a>
       <header className="border-b border-slate-800 bg-slate-950/95">
         <div className="mx-auto flex max-w-[1500px] flex-wrap items-center gap-4 px-4 py-3">
           <div className="flex items-center gap-3">
-            <div aria-hidden className="grid h-9 w-9 place-items-center rounded-lg bg-gradient-to-br from-sky-500 to-emerald-500 text-sm font-black text-slate-950">S</div>
+            <div
+              aria-hidden
+              className="grid h-9 w-9 place-items-center rounded-lg bg-gradient-to-br from-sky-500 to-emerald-500 text-sm font-black text-slate-950"
+            >
+              S
+            </div>
             <div>
               <p className="text-xs font-semibold uppercase tracking-[0.25em] text-sky-400">SENTINEL</p>
-              <h1 className="text-sm font-semibold text-slate-50 sm:text-base">{t("Autonomous Emergency Response & Supply Chain Swarm")}</h1>
+              <h1 className="text-sm font-semibold text-slate-50 sm:text-base">
+                {t("Autonomous Emergency Response & Supply Chain Swarm")}
+              </h1>
             </div>
           </div>
-          <p className="hidden text-xs italic text-slate-400 2xl:block">{t("One emergency. Multiple intelligent agents. One coordinated response.")}</p>
+          <p className="hidden text-xs italic text-slate-400 2xl:block">
+            {t("One emergency. Multiple intelligent agents. One coordinated response.")}
+          </p>
           {snapshot && (
             <div className="ml-auto flex flex-wrap items-center gap-3 text-xs" role="status" aria-label="System status">
               {snapshot.state.plan && (
@@ -96,7 +108,9 @@ export function App() {
           </div>
         </div>
         <div className="border-t border-amber-500/20 bg-amber-500/5 px-4 py-1.5 text-center text-[11px] text-amber-200">
-          {t("Simulation only — all incidents, depots, stock, positions and travel times are simulated. Not a real emergency dispatch service.")}
+          {t(
+            "Simulation only — all incidents, depots, stock, positions and travel times are simulated. Not a real emergency dispatch service.",
+          )}
         </div>
         <nav aria-label="Command center sections" className="mx-auto max-w-[1500px] overflow-x-auto px-2">
           <ul className="flex gap-1 py-1">
@@ -112,7 +126,11 @@ export function App() {
                   className={`block whitespace-nowrap rounded-md px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-sky-400 ${section === s.id ? "bg-slate-800 text-slate-50" : "text-slate-400 hover:bg-slate-900 hover:text-slate-200"}`}
                 >
                   {t(s.label)}
-                  {s.id === "incidents" && snapshot ? <span className="ml-1.5 rounded bg-slate-700 px-1.5 text-xs tabular-nums">{snapshot.stats.activeIncidents}</span> : null}
+                  {s.id === "incidents" && snapshot ? (
+                    <span className="ml-1.5 rounded bg-slate-700 px-1.5 text-xs tabular-nums">
+                      {snapshot.stats.activeIncidents}
+                    </span>
+                  ) : null}
                 </a>
               </li>
             ))}
@@ -127,10 +145,15 @@ export function App() {
           </div>
         )}
         {load.kind === "error" && (
-          <div role="alert" className="mx-auto max-w-lg rounded-xl border border-red-700/60 bg-red-950/30 p-6 text-center">
+          <div
+            role="alert"
+            className="mx-auto max-w-lg rounded-xl border border-red-700/60 bg-red-950/30 p-6 text-center"
+          >
             <h2 className="text-base font-semibold text-red-200">{t("Cannot load SENTINEL state")}</h2>
             <p className="mt-1 text-sm text-slate-300">{load.message}</p>
-            <button type="button" className={`${buttonStyles.secondary} mt-4`} onClick={() => void refresh()}>{t("Retry")}</button>
+            <button type="button" className={`${buttonStyles.secondary} mt-4`} onClick={() => void refresh()}>
+              {t("Retry")}
+            </button>
           </div>
         )}
         {snapshot && (
@@ -138,12 +161,24 @@ export function App() {
             {section === "overview" && <Overview snapshot={snapshot} />}
             {section === "incidents" && <IncidentBoard snapshot={snapshot} onResolve={resolve} pending={pending} />}
             {section === "resources" && (
-              <Suspense fallback={<div role="status" className="py-24 text-center text-slate-400">Loading inventory…</div>}>
+              <Suspense
+                fallback={
+                  <div role="status" className="py-24 text-center text-slate-400">
+                    Loading inventory…
+                  </div>
+                }
+              >
                 <ResourceInventory snapshot={snapshot} />
               </Suspense>
             )}
             {section === "map" && (
-              <Suspense fallback={<div role="status" className="py-24 text-center text-slate-400">Loading map…</div>}>
+              <Suspense
+                fallback={
+                  <div role="status" className="py-24 text-center text-slate-400">
+                    Loading map…
+                  </div>
+                }
+              >
                 <MapView snapshot={snapshot} />
               </Suspense>
             )}
@@ -163,10 +198,27 @@ export function App() {
             )}
             {section === "timeline" && <Timeline history={history} />}
             {feedback && section !== "simulation" && (
-              <div role="status" aria-live="polite" className={`fixed bottom-4 right-4 z-[1000] max-w-sm rounded-xl border p-3 text-sm shadow-xl ${feedback.kind === "success" ? "border-emerald-700 bg-slate-900" : "border-red-700 bg-slate-900"}`}>
+              <div
+                role="status"
+                aria-live="polite"
+                className={`fixed bottom-4 right-4 z-[1000] max-w-sm rounded-xl border p-3 text-sm shadow-xl ${feedback.kind === "success" ? "border-emerald-700 bg-slate-900" : "border-red-700 bg-slate-900"}`}
+              >
                 <div className="flex items-start justify-between gap-3">
-                  <p className={feedback.kind === "success" ? "font-medium text-emerald-200" : "font-medium text-red-200"}>{feedback.title}</p>
-                  <button type="button" className="text-xs text-slate-400 hover:text-slate-200" onClick={dismissFeedback} aria-label="Dismiss notification">✕</button>
+                  <p
+                    className={
+                      feedback.kind === "success" ? "font-medium text-emerald-200" : "font-medium text-red-200"
+                    }
+                  >
+                    {feedback.title}
+                  </p>
+                  <button
+                    type="button"
+                    className="text-xs text-slate-400 hover:text-slate-200"
+                    onClick={dismissFeedback}
+                    aria-label="Dismiss notification"
+                  >
+                    ✕
+                  </button>
                 </div>
                 <p className="mt-1 text-xs text-slate-300">{feedback.message}</p>
               </div>

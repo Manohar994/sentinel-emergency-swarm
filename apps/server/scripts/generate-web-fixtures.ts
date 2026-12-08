@@ -23,5 +23,8 @@ const initial = { snapshot: service.snapshot(), history: service.listRuns(50) };
 const critical = await service.simulate({ type: "new_critical_emergency" }, "fixture");
 fs.mkdirSync(outDir, { recursive: true });
 fs.writeFileSync(path.join(outDir, "initial.json"), `${JSON.stringify(initial)}\n`);
-fs.writeFileSync(path.join(outDir, "afterCritical.json"), `${JSON.stringify({ run: critical.run, snapshot: critical.snapshot })}\n`);
+fs.writeFileSync(
+  path.join(outDir, "afterCritical.json"),
+  `${JSON.stringify({ run: critical.run, snapshot: critical.snapshot })}\n`,
+);
 console.log(`fixtures written to ${outDir}`);

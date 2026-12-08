@@ -1,11 +1,11 @@
 import {
-  PRIORITY_LABELS,
-  RESOURCE_LABELS,
   type AgentId,
   type DecisionChange,
   type EventRecord,
   type IdCounters,
   type PlanEntry,
+  PRIORITY_LABELS,
+  RESOURCE_LABELS,
   type ResourceCategory,
   type ResponsePlan,
   type SimulationEventType,
@@ -14,7 +14,7 @@ import {
   type TraceStep,
 } from "@sentinel/shared";
 import { MAX_EVENTS_IN_STATE } from "../config.js";
-import { formatId, type AgentOutcome, type CoordinatorEvent, type RunContext } from "../context.js";
+import { type AgentOutcome, type CoordinatorEvent, formatId, type RunContext } from "../context.js";
 import { DomainError, required } from "../errors.js";
 import { runIntakeAgent } from "../intake/intakeAgent.js";
 import { committedTo, runLogisticsAgent, unmetRequirements } from "../logistics/logisticsAgent.js";
@@ -109,7 +109,8 @@ export function verifyConsistency(state: SwarmState): void {
   const incidents = new Map(state.incidents.map((i) => [i.id, i]));
   const ids = new Set<string>();
   for (const allocation of state.allocations) {
-    if (ids.has(allocation.id)) throw new DomainError("INVARIANT_VIOLATION", `Duplicate allocation id ${allocation.id}`);
+    if (ids.has(allocation.id))
+      throw new DomainError("INVARIANT_VIOLATION", `Duplicate allocation id ${allocation.id}`);
     ids.add(allocation.id);
     if (allocation.status !== "active") continue;
     const incident = incidents.get(allocation.incidentId);
@@ -151,7 +152,8 @@ export function buildPlan(state: SwarmState, runId: string, now: string): Respon
       const required = incident.requirements.reduce((s, r) => s + r.quantity, 0);
       const missing = unmet.reduce((s, r) => s + r.quantity, 0);
       const fulfillmentPct = required ? Math.round(((required - missing) / required) * 100) : 100;
-      incident.serviceStatus = missing === 0 ? "fully_allocated" : missing === required ? "awaiting_resources" : "partially_allocated";
+      incident.serviceStatus =
+        missing === 0 ? "fully_allocated" : missing === required ? "awaiting_resources" : "partially_allocated";
       return {
         rank: index + 1,
         incidentId: incident.id,
@@ -169,7 +171,9 @@ export function buildPlan(state: SwarmState, runId: string, now: string): Respon
   for (const entry of entries) {
     for (const u of entry.unmet) totals.set(u.category, (totals.get(u.category) ?? 0) + u.quantity);
   }
-  const totalUnmet = [...totals.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([category, quantity]) => ({ category, quantity }));
+  const totalUnmet = [...totals.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([category, quantity]) => ({ category, quantity }));
   const criticalGap = entries.some((e) => e.priorityLevel === "critical" && e.unmet.length > 0);
   const status = criticalGap ? "critical_gaps" : totalUnmet.length ? "strained" : "stable";
   const headline =
@@ -194,7 +198,14 @@ function summarize(description: string, changes: DecisionChange[], plan: Respons
   return `${description}: ${parts.length ? parts.join(", ") : "no allocation changes"}. Plan ${plan.status.replace("_", " ")} — ${plan.headline}`;
 }
 
-function updateAgent(state: SwarmState, agentId: AgentId, runId: string, now: string, step: TraceStep, error: string | null): void {
+function updateAgent(
+  state: SwarmState,
+  agentId: AgentId,
+  runId: string,
+  now: string,
+  step: TraceStep,
+  error: string | null,
+): void {
   const agent = state.agents.find((a) => a.id === agentId);
   if (!agent) return;
   agent.runs += 1;
@@ -206,7 +217,11 @@ function updateAgent(state: SwarmState, agentId: AgentId, runId: string, now: st
   agent.state = error ? "error" : "idle";
 }
 
-export function coordinate(previous: SwarmState, event: CoordinatorEvent, options: CoordinatorOptions): CoordinatorResult {
+export function coordinate(
+  previous: SwarmState,
+  event: CoordinatorEvent,
+  options: CoordinatorOptions,
+): CoordinatorResult {
   const draft: SwarmState = structuredClone(previous);
   const counters: IdCounters = draft.counters;
   const nextId = (kind: keyof IdCounters) => {
@@ -279,7 +294,8 @@ export function coordinate(previous: SwarmState, event: CoordinatorEvent, option
       steps.push(coordinatorStep);
       updateAgent(draft, "coordinator", runId, options.now, coordinatorStep, null);
     } catch (err) {
-      const error = err instanceof DomainError ? err : new DomainError("INVARIANT_VIOLATION", "Consistency check failed");
+      const error =
+        err instanceof DomainError ? err : new DomainError("INVARIANT_VIOLATION", "Consistency check failed");
       steps.push({
         seq: steps.length + 1,
         agentId: "coordinator",

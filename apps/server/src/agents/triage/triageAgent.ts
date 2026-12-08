@@ -1,13 +1,13 @@
 import {
+  type Depot,
   INCIDENT_TYPE_LABELS,
+  type Incident,
   PRIORITY_LABELS,
   PRIORITY_RANK,
-  RESOURCE_LABELS,
-  type Depot,
-  type Incident,
   type PriorityAssessment,
   type PriorityFactor,
   type PriorityLevel,
+  RESOURCE_LABELS,
   type ResourceCategory,
 } from "@sentinel/shared";
 import {
@@ -17,11 +17,11 @@ import {
   PRIORITY_THRESHOLDS,
   SCARCITY_POINTS,
   SEVERE_RISK_MIN_LEVEL,
-  VULNERABLE_PEOPLE_POINTS,
   TYPE_WEIGHTS,
   URGENCY_POINTS_PER_LEVEL,
+  VULNERABLE_PEOPLE_POINTS,
 } from "../config.js";
-import { recordChange, type AgentOutcome, type RunContext } from "../context.js";
+import { type AgentOutcome, type RunContext, recordChange } from "../context.js";
 import { required } from "../errors.js";
 
 /**
@@ -58,11 +58,7 @@ export function usableNetworkStock(depots: Depot[]): Map<ResourceCategory, numbe
   return stock;
 }
 
-export function assessPriority(
-  incident: Incident,
-  depots: Depot[],
-  runId: string,
-): PriorityAssessment {
+export function assessPriority(incident: Incident, depots: Depot[], runId: string): PriorityAssessment {
   const stock = usableNetworkStock(depots);
   const scarce = incident.requirements.filter((req) => (stock.get(req.category) ?? 0) < req.quantity);
 
@@ -116,7 +112,10 @@ export function assessPriority(
     },
   ];
 
-  const score = Math.min(100, factors.reduce((sum, factor) => sum + factor.points, 0));
+  const score = Math.min(
+    100,
+    factors.reduce((sum, factor) => sum + factor.points, 0),
+  );
   const scored = levelForScore(score);
   const floorApplies =
     incident.lifeSafetyRisk === "severe" && PRIORITY_RANK[scored] > PRIORITY_RANK[SEVERE_RISK_MIN_LEVEL];

@@ -1,22 +1,22 @@
 import {
-  PRIORITY_LABELS,
-  RESOURCE_LABELS,
-  availableUnits,
   type Allocation,
+  availableUnits,
   type Depot,
   type Incident,
+  PRIORITY_LABELS,
+  RESOURCE_LABELS,
   type ResourceCategory,
   type ResourceRequirement,
   type RoutePlan,
   type SwarmState,
 } from "@sentinel/shared";
 import { ALLOCATION_WEIGHTS, MAX_FEASIBLE_ETA_MINUTES } from "../config.js";
+import { type AgentOutcome, type RunContext, recordChange } from "../context.js";
+import { required } from "../errors.js";
 import { round } from "../geo.js";
-import { recordChange, type AgentOutcome, type RunContext } from "../context.js";
 import { closeAllocation, reserve, suitability } from "../resource/resourceAgent.js";
 import { planRoute } from "../route/routeAgent.js";
 import { compareByPriority, priorityRank } from "../triage/triageAgent.js";
-import { required } from "../errors.js";
 
 /**
  * Agent 5 — Logistics Allocation Agent.
@@ -49,11 +49,19 @@ export function committedTo(state: SwarmState, incidentId: string, category: Res
 export function unmetRequirements(state: SwarmState, incident: Incident): ResourceRequirement[] {
   if (incident.status !== "active") return [];
   return incident.requirements
-    .map((req) => ({ category: req.category, quantity: Math.max(0, req.quantity - committedTo(state, incident.id, req.category)) }))
+    .map((req) => ({
+      category: req.category,
+      quantity: Math.max(0, req.quantity - committedTo(state, incident.id, req.category)),
+    }))
     .filter((req) => req.quantity > 0);
 }
 
-export function scoreCandidates(state: SwarmState, incident: Incident, category: ResourceCategory, need: number): CandidateScore[] {
+export function scoreCandidates(
+  state: SwarmState,
+  incident: Incident,
+  category: ResourceCategory,
+  need: number,
+): CandidateScore[] {
   const result: CandidateScore[] = [];
   for (const depot of state.depots) {
     const available = availableUnits(depot.inventory[category]);
@@ -108,7 +116,13 @@ function createAllocation(
 }
 
 /** Try to cover `need` units for a critical incident by preempting lower-priority commitments. */
-function preempt(ctx: RunContext, requester: Incident, category: ResourceCategory, need: number, reasons: string[]): number {
+function preempt(
+  ctx: RunContext,
+  requester: Incident,
+  category: ResourceCategory,
+  need: number,
+  reasons: string[],
+): number {
   const { state } = ctx;
   const incidents = new Map(state.incidents.map((i) => [i.id, i]));
   const donors = state.allocations
@@ -118,8 +132,16 @@ function preempt(ctx: RunContext, requester: Incident, category: ResourceCategor
       return !!donor && priorityRank(donor) > priorityRank(requester);
     })
     .map((a) => {
-      const depot = required(state.depots.find((d) => d.id === a.depotId), `depot ${a.depotId}`);
-      return { allocation: a, donor: required(incidents.get(a.incidentId), `incident ${a.incidentId}`), depot, route: planRoute(state, depot, requester, category) };
+      const depot = required(
+        state.depots.find((d) => d.id === a.depotId),
+        `depot ${a.depotId}`,
+      );
+      return {
+        allocation: a,
+        donor: required(incidents.get(a.incidentId), `incident ${a.incidentId}`),
+        depot,
+        route: planRoute(state, depot, requester, category),
+      };
     })
     .filter((d) => d.route.feasible)
     .sort(
@@ -153,7 +175,16 @@ function preempt(ctx: RunContext, requester: Incident, category: ResourceCategor
       reason: "Competing demand for the same scarce resource resolved in favour of the higher-priority incident.",
     });
     if (keep > 0) {
-      createAllocation(ctx, donor, depot, category, keep, allocation.route, allocation.score, `Retained portion of ${allocation.id} after partial preemption.`);
+      createAllocation(
+        ctx,
+        donor,
+        depot,
+        category,
+        keep,
+        allocation.route,
+        allocation.score,
+        `Retained portion of ${allocation.id} after partial preemption.`,
+      );
     }
     createAllocation(
       ctx,
@@ -181,7 +212,8 @@ export function runLogisticsAgent(ctx: RunContext): AgentOutcome {
 
   for (const incident of ordered) {
     const requirements = [...incident.requirements].sort(
-      (a, b) => suitability(incident, b.category) - suitability(incident, a.category) || a.category.localeCompare(b.category),
+      (a, b) =>
+        suitability(incident, b.category) - suitability(incident, a.category) || a.category.localeCompare(b.category),
     );
     for (const req of requirements) {
       let need = req.quantity - committedTo(state, incident.id, req.category);

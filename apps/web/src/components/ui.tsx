@@ -1,6 +1,13 @@
 import type { ReactNode } from "react";
 
-export function Card({ title, subtitle, actions, children, className = "", id }: {
+export function Card({
+  title,
+  subtitle,
+  actions,
+  children,
+  className = "",
+  id,
+}: {
   title?: ReactNode;
   subtitle?: ReactNode;
   actions?: ReactNode;
@@ -33,13 +40,21 @@ export function Card({ title, subtitle, actions, children, className = "", id }:
 
 export function Badge({ className, children, title }: { className: string; children: ReactNode; title?: string }) {
   return (
-    <span title={title} className={`inline-flex items-center gap-1 whitespace-nowrap rounded-md px-2 py-0.5 text-xs font-medium ring-1 ring-inset ${className}`}>
+    <span
+      title={title}
+      className={`inline-flex items-center gap-1 whitespace-nowrap rounded-md px-2 py-0.5 text-xs font-medium ring-1 ring-inset ${className}`}
+    >
       {children}
     </span>
   );
 }
 
-export function StatTile({ label, value, hint, tone = "default" }: {
+export function StatTile({
+  label,
+  value,
+  hint,
+  tone = "default",
+}: {
   label: string;
   value: ReactNode;
   hint?: ReactNode;
@@ -72,7 +87,7 @@ export function EmptyState({ title, children }: { title: string; children?: Reac
 export function Meter({ value, label, color = "#338ced" }: { value: number; label: string; color?: string }) {
   const pct = Math.max(0, Math.min(100, Math.round(value)));
   return (
-    <div className="flex items-center gap-2" >
+    <div className="flex items-center gap-2">
       {/* biome-ignore lint/a11y/useSemanticElements: a styled bar; the ARIA meter role gives the same semantics as <meter>. */}
       <div
         role="meter"
@@ -100,3 +115,15 @@ export const buttonStyles = {
 
 export const inputStyles =
   "w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500 focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-500/40";
+
+/** A labelled form control. */
+export function Field({ label, htmlFor, children }: { label: string; htmlFor: string; children: React.ReactNode }) {
+  return (
+    <div className="space-y-1">
+      <label htmlFor={htmlFor} className="block text-xs font-medium text-slate-300">
+        {label}
+      </label>
+      {children}
+    </div>
+  );
+}

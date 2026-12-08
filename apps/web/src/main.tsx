@@ -2,8 +2,8 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
 import "./index.css";
-import { applyTheme, initialTheme } from "./lib/theme";
 import { initialLang, setLang } from "./lib/i18n";
+import { applyTheme, initialTheme } from "./lib/theme";
 
 applyTheme(initialTheme());
 setLang(initialLang());

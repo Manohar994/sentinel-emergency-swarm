@@ -41,7 +41,8 @@ export interface BuiltApp {
 export async function buildApp(deps: AppDependencies = {}): Promise<BuiltApp> {
   const config = deps.config ?? loadServerConfig();
   const db = deps.db ?? (await createDatabaseAdapter(config));
-  const logger = deps.logger ?? createLogger(config.LOG_LEVEL ? config.LOG_LEVEL === "info" : config.NODE_ENV !== "test");
+  const logger =
+    deps.logger ?? createLogger(config.LOG_LEVEL ? config.LOG_LEVEL === "info" : config.NODE_ENV !== "test");
   const service = new SwarmService(new SwarmRepository(db), {
     authMode: resolveAuthMode(config),
     environment: config.NODE_ENV,
@@ -123,7 +124,10 @@ export function createApp({ config, db, service, logger, webDistDir, serveWeb }:
   app.use("/api", express.json({ limit: "32kb", strict: true }));
 
   app.use("/api/health", createHealthRouter(config, db));
-  app.use("/api/ready", createReadinessRouter(db, () => service.ready));
+  app.use(
+    "/api/ready",
+    createReadinessRouter(db, () => service.ready),
+  );
   app.use("/api", createSwarmRouter(service, requireOperator(config, logger), mutationLimiter, logger));
 
   app.use("/api", (_req, res) => {

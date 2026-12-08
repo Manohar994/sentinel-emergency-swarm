@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from "react";
 import type { DashboardSnapshot, SwarmRun } from "@sentinel/shared";
-import { api, ApiError, type MutationResult } from "../api/client";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { ApiError, api, type MutationResult } from "../api/client";
 
 export type LoadState =
   | { kind: "loading" }
@@ -63,7 +63,9 @@ export function useSwarm() {
           message:
             apiErr?.status === 401 || apiErr?.status === 403
               ? `${apiErr.message}. Enter a valid operator token under Simulation controls.`
-              : (err instanceof Error ? err.message : "Unknown error"),
+              : err instanceof Error
+                ? err.message
+                : "Unknown error",
           ...(apiErr?.details.length ? { details: apiErr.details } : {}),
         });
         // A rejected run is still recorded in history: refresh to show it.

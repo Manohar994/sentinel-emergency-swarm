@@ -1,12 +1,16 @@
+import { type DashboardSnapshot, INCIDENT_TYPE_LABELS, type Incident } from "@sentinel/shared";
 import { useState } from "react";
-import { INCIDENT_TYPE_LABELS, type DashboardSnapshot, type Incident } from "@sentinel/shared";
-import { Badge, Card, EmptyState, Meter, buttonStyles } from "./ui";
-import { PRIORITY_STYLE, SERVICE_STATUS, formatDateTime, priorityLabel, resourceLabel } from "../lib/format";
+import { formatDateTime, PRIORITY_STYLE, priorityLabel, resourceLabel, SERVICE_STATUS } from "../lib/format";
 import { t } from "../lib/i18n";
+import { Badge, buttonStyles, Card, EmptyState, Meter } from "./ui";
 
 type Filter = "active" | "resolved" | "all";
 
-export function IncidentBoard({ snapshot, onResolve, pending }: {
+export function IncidentBoard({
+  snapshot,
+  onResolve,
+  pending,
+}: {
   snapshot: DashboardSnapshot;
   onResolve: (incident: Incident) => void;
   pending: string | null;
@@ -31,7 +35,14 @@ export function IncidentBoard({ snapshot, onResolve, pending }: {
               key={f}
               className={`cursor-pointer rounded-md px-2.5 py-1 capitalize has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-sky-400 ${filter === f ? "bg-slate-700 text-slate-50" : "text-slate-400 hover:text-slate-200"}`}
             >
-              <input type="radio" name="incident-filter" value={f} checked={filter === f} onChange={() => setFilter(f)} className="sr-only" />
+              <input
+                type="radio"
+                name="incident-filter"
+                value={f}
+                checked={filter === f}
+                onChange={() => setFilter(f)}
+                className="sr-only"
+              />
               {f}
             </label>
           ))}
@@ -48,7 +59,11 @@ export function IncidentBoard({ snapshot, onResolve, pending }: {
             const priority = incident.priority;
             const style = priority ? PRIORITY_STYLE[priority.level] : PRIORITY_STYLE.low;
             return (
-              <li key={incident.id} className="rounded-xl border border-slate-800 bg-slate-950/40 p-4" style={{ borderLeft: `4px solid ${style.hex}` }}>
+              <li
+                key={incident.id}
+                className="rounded-xl border border-slate-800 bg-slate-950/40 p-4"
+                style={{ borderLeft: `4px solid ${style.hex}` }}
+              >
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div className="min-w-0">
                     <p className="font-mono text-xs text-slate-400">
@@ -66,36 +81,62 @@ export function IncidentBoard({ snapshot, onResolve, pending }: {
                         {priorityLabel(priority.level)} · {priority.score}/100
                       </Badge>
                     )}
-                    <Badge className={SERVICE_STATUS[incident.serviceStatus].badge}>{SERVICE_STATUS[incident.serviceStatus].label}</Badge>
+                    <Badge className={SERVICE_STATUS[incident.serviceStatus].badge}>
+                      {SERVICE_STATUS[incident.serviceStatus].label}
+                    </Badge>
                   </div>
                 </div>
 
                 <dl className="mt-3 grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
-                  <div><dt className="text-slate-500">{t("Population")}</dt><dd className="tabular-nums text-slate-200">{incident.affectedPopulation.toLocaleString()}</dd></div>
-                  <div><dt className="text-slate-500">{t("Urgency")}</dt><dd className="text-slate-200">{incident.urgency}/5</dd></div>
-                  <div><dt className="text-slate-500">{t("Life-safety risk")}</dt><dd className="capitalize text-slate-200">{incident.lifeSafetyRisk}</dd></div>
-                  <div><dt className="text-slate-500">{t("Vulnerable people")}</dt><dd className="text-slate-200">{incident.vulnerablePeople ? t("Yes") : t("No")}</dd></div>
+                  <div>
+                    <dt className="text-slate-500">{t("Population")}</dt>
+                    <dd className="tabular-nums text-slate-200">{incident.affectedPopulation.toLocaleString()}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-slate-500">{t("Urgency")}</dt>
+                    <dd className="text-slate-200">{incident.urgency}/5</dd>
+                  </div>
+                  <div>
+                    <dt className="text-slate-500">{t("Life-safety risk")}</dt>
+                    <dd className="capitalize text-slate-200">{incident.lifeSafetyRisk}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-slate-500">{t("Vulnerable people")}</dt>
+                    <dd className="text-slate-200">{incident.vulnerablePeople ? t("Yes") : t("No")}</dd>
+                  </div>
                 </dl>
 
                 <table className="mt-3 w-full text-xs">
                   <caption className="sr-only">Required and assigned resources for {incident.id}</caption>
                   <thead>
                     <tr className="text-left text-slate-500">
-                      <th scope="col" className="font-medium">{t("Resource")}</th>
-                      <th scope="col" className="text-right font-medium">{t("Required")}</th>
-                      <th scope="col" className="text-right font-medium">{t("Assigned")}</th>
+                      <th scope="col" className="font-medium">
+                        {t("Resource")}
+                      </th>
+                      <th scope="col" className="text-right font-medium">
+                        {t("Required")}
+                      </th>
+                      <th scope="col" className="text-right font-medium">
+                        {t("Assigned")}
+                      </th>
                     </tr>
                   </thead>
                   <tbody>
                     {incident.requirements.map((req) => {
-                      const assigned = allocations.filter((a) => a.category === req.category).reduce((s, a) => s + a.quantity, 0);
+                      const assigned = allocations
+                        .filter((a) => a.category === req.category)
+                        .reduce((s, a) => s + a.quantity, 0);
                       return (
                         <tr key={req.category} className="border-t border-slate-800/70">
                           <td className="py-1 text-slate-200">{resourceLabel(req.category)}</td>
                           <td className="py-1 text-right tabular-nums text-slate-300">{req.quantity}</td>
-                          <td className={`py-1 text-right tabular-nums ${incident.status === "active" && assigned < req.quantity ? "text-amber-300" : "text-slate-100"}`}>
+                          <td
+                            className={`py-1 text-right tabular-nums ${incident.status === "active" && assigned < req.quantity ? "text-amber-300" : "text-slate-100"}`}
+                          >
                             {incident.status === "resolved" ? "—" : assigned}
-                            {incident.status === "active" && assigned < req.quantity && <span className="sr-only"> (short by {req.quantity - assigned})</span>}
+                            {incident.status === "active" && assigned < req.quantity && (
+                              <span className="sr-only"> (short by {req.quantity - assigned})</span>
+                            )}
                           </td>
                         </tr>
                       );
@@ -103,7 +144,11 @@ export function IncidentBoard({ snapshot, onResolve, pending }: {
                   </tbody>
                 </table>
 
-                {entry && <div className="mt-3"><Meter value={entry.fulfillmentPct} label={`${incident.id} requirements covered`} color="#338ced" /></div>}
+                {entry && (
+                  <div className="mt-3">
+                    <Meter value={entry.fulfillmentPct} label={`${incident.id} requirements covered`} color="#338ced" />
+                  </div>
+                )}
 
                 {priority && (
                   <details className="mt-3 text-xs">
@@ -112,8 +157,12 @@ export function IncidentBoard({ snapshot, onResolve, pending }: {
                     <ul className="mt-2 space-y-1">
                       {priority.factors.map((f) => (
                         <li key={f.key} className="flex gap-2">
-                          <span className="w-14 shrink-0 tabular-nums text-slate-100">{f.points}/{f.maxPoints}</span>
-                          <span className="text-slate-400"><span className="text-slate-300">{f.label}:</span> {f.detail}</span>
+                          <span className="w-14 shrink-0 tabular-nums text-slate-100">
+                            {f.points}/{f.maxPoints}
+                          </span>
+                          <span className="text-slate-400">
+                            <span className="text-slate-300">{f.label}:</span> {f.detail}
+                          </span>
                         </li>
                       ))}
                     </ul>
@@ -122,7 +171,12 @@ export function IncidentBoard({ snapshot, onResolve, pending }: {
 
                 {incident.status === "active" && (
                   <div className="mt-3 flex justify-end">
-                    <button type="button" className={buttonStyles.secondary} disabled={pending !== null} onClick={() => onResolve(incident)}>
+                    <button
+                      type="button"
+                      className={buttonStyles.secondary}
+                      disabled={pending !== null}
+                      onClick={() => onResolve(incident)}
+                    >
                       Mark resolved
                     </button>
                   </div>

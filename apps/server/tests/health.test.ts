@@ -1,6 +1,6 @@
+import { HealthStatusSchema } from "@sentinel/shared";
 import request from "supertest";
 import { describe, expect, it } from "vitest";
-import { HealthStatusSchema } from "@sentinel/shared";
 import { InMemoryDatabaseAdapter } from "../src/infrastructure/db/index.js";
 import { testApp } from "./helpers.js";
 

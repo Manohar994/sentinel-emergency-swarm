@@ -1,6 +1,6 @@
 import { createHash, timingSafeEqual } from "node:crypto";
-import type { NextFunction, Request, Response } from "express";
 import type { AuthMode } from "@sentinel/shared";
+import type { NextFunction, Request, Response } from "express";
 import type { ServerConfig } from "../config/env.js";
 import type { Logger } from "../observability/logger.js";
 import { sendError } from "./http.js";
@@ -43,12 +43,22 @@ export function requireOperator(config: ServerConfig, logger: Logger) {
     const header = req.get("authorization") ?? "";
     const match = /^Bearer\s+(.+)$/i.exec(header);
     if (!match) {
-      logger.audit({ action: `${req.method} ${req.baseUrl}${req.path}`, actor: "anonymous", outcome: "denied", detail: "missing token" });
+      logger.audit({
+        action: `${req.method} ${req.baseUrl}${req.path}`,
+        actor: "anonymous",
+        outcome: "denied",
+        detail: "missing token",
+      });
       sendError(res, 401, "UNAUTHORIZED", "Operator token required for this action");
       return;
     }
     if (!tokenMatches(expected, (match[1] ?? "").trim())) {
-      logger.audit({ action: `${req.method} ${req.baseUrl}${req.path}`, actor: "anonymous", outcome: "denied", detail: "invalid token" });
+      logger.audit({
+        action: `${req.method} ${req.baseUrl}${req.path}`,
+        actor: "anonymous",
+        outcome: "denied",
+        detail: "invalid token",
+      });
       sendError(res, 403, "FORBIDDEN", "Operator token is not valid");
       return;
     }

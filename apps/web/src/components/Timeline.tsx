@@ -1,12 +1,16 @@
 import type { SwarmRun } from "@sentinel/shared";
-import { Badge, Card, EmptyState } from "./ui";
-import { RunChanges } from "./RunChanges";
 import { formatDateTime } from "../lib/format";
 import { t } from "../lib/i18n";
+import { RunChanges } from "./RunChanges";
+import { Badge, Card, EmptyState } from "./ui";
 
 export function Timeline({ history }: { history: SwarmRun[] }) {
   return (
-    <Card id="timeline" title={t("Decision timeline")} subtitle={t("Every coordinator run, newest first, with previous → updated decisions")}>
+    <Card
+      id="timeline"
+      title={t("Decision timeline")}
+      subtitle={t("Every coordinator run, newest first, with previous → updated decisions")}
+    >
       {history.length === 0 ? (
         <EmptyState title={t("No decisions recorded yet")} />
       ) : (
@@ -21,7 +25,13 @@ export function Timeline({ history }: { history: SwarmRun[] }) {
                 <summary className="flex cursor-pointer flex-wrap items-center gap-2 text-sm">
                   <span className="font-mono text-xs text-slate-400">{run.id}</span>
                   <span className="font-medium text-slate-100">{run.eventDescription}</span>
-                  <Badge className={run.status === "failed" ? "bg-red-500/15 text-red-300 ring-red-500/40" : "bg-emerald-500/15 text-emerald-300 ring-emerald-500/40"}>
+                  <Badge
+                    className={
+                      run.status === "failed"
+                        ? "bg-red-500/15 text-red-300 ring-red-500/40"
+                        : "bg-emerald-500/15 text-emerald-300 ring-emerald-500/40"
+                    }
+                  >
                     {run.status === "failed" ? "Rejected" : "Committed"}
                   </Badge>
                   <span className="ml-auto text-xs text-slate-500">{formatDateTime(run.startedAt)}</span>

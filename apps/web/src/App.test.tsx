@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import axe from "axe-core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "./App";
 import { setLang } from "./lib/i18n";
@@ -27,7 +28,9 @@ describe("SENTINEL command center", () => {
     render(<App />);
     expect(screen.getByRole("status")).toHaveTextContent(/Loading coordinated state/);
     await screen.findByText("All 3 active incident(s) fully resourced.");
-    expect(screen.getByRole("heading", { name: /Autonomous Emergency Response & Supply Chain Swarm/ })).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: /Autonomous Emergency Response & Supply Chain Swarm/ }),
+    ).toBeInTheDocument();
     expect(screen.getAllByText(/not a real emergency dispatch service/i).length).toBeGreaterThan(0);
     const queue = screen.getByRole("region", { name: "Priority queue" });
     expect(within(queue).getAllByRole("listitem")).toHaveLength(3);
@@ -66,7 +69,9 @@ describe("SENTINEL command center", () => {
     await screen.findByText("All 3 active incident(s) fully resourced.");
     goTo("Incidents");
     const board = screen.getByRole("region", { name: "Incident board" });
-    expect(within(board).getByText("Riverside General Hospital — critical medical supply shortage")).toBeInTheDocument();
+    expect(
+      within(board).getByText("Riverside General Hospital — critical medical supply shortage"),
+    ).toBeInTheDocument();
     expect(within(board).getByText(/Critical · 97\/100/)).toBeInTheDocument();
     expect(within(board).getByText(/High · 68\/100/)).toBeInTheDocument();
     expect(within(board).getByText(/Medium · 50\/100/)).toBeInTheDocument();
@@ -84,9 +89,11 @@ describe("SENTINEL command center", () => {
     goTo("Resources");
     const table = await screen.findByRole("table", { name: /Inventory per depot/ }, { timeout: 5000 });
     const personnel = within(table).getByText("Emergency personnel").closest("tr")!;
-    expect(within(personnel).getAllByRole("cell").map((c) => c.textContent)).toEqual(
-      expect.arrayContaining(["30", "4", "26", "0"]),
-    );
+    expect(
+      within(personnel)
+        .getAllByRole("cell")
+        .map((c) => c.textContent),
+    ).toEqual(expect.arrayContaining(["30", "4", "26", "0"]));
   });
 
   it("triggers a simulation event and shows previous vs updated decisions", async () => {
@@ -96,7 +103,9 @@ describe("SENTINEL command center", () => {
     goTo("Simulation");
     fireEvent.click(screen.getByRole("button", { name: "Report critical emergency" }));
     await screen.findByText(/New critical emergency reported: .* preempted/);
-    const post = fetchMock.mock.calls.find(([url, init]) => url === "/api/simulation/events" && init?.method === "POST");
+    const post = fetchMock.mock.calls.find(
+      ([url, init]) => url === "/api/simulation/events" && init?.method === "POST",
+    );
     expect(JSON.parse(String(post?.[1]?.body))).toEqual({ type: "new_critical_emergency" });
     expect(screen.getAllByText("Preempted").length).toBeGreaterThan(0);
     expect(screen.getByText(/6 reassigned to INC-0004/)).toBeInTheDocument();
@@ -113,7 +122,9 @@ describe("SENTINEL command center", () => {
     fireEvent.change(screen.getByLabelText("Road to close"), { target: { value: "R-10" } });
     fireEvent.click(screen.getByRole("button", { name: "Close road" }));
     await waitFor(() => {
-      const post = fetchMock.mock.calls.find(([url, init]) => url === "/api/simulation/events" && init?.method === "POST");
+      const post = fetchMock.mock.calls.find(
+        ([url, init]) => url === "/api/simulation/events" && init?.method === "POST",
+      );
       expect(JSON.parse(String(post?.[1]?.body))).toEqual({ type: "road_closure", roadId: "R-10" });
     });
   });
@@ -148,7 +159,13 @@ describe("SENTINEL command center", () => {
   it("sends the vulnerable-people flag with a custom incident report", async () => {
     const fetchMock = mockApi((url, init) =>
       url === "/api/incidents" && init?.method === "POST"
-        ? { status: 422, body: { ok: false, error: { code: "VALIDATION_FAILED", message: "stop here", details: [], runId: "RUN-0002" } } }
+        ? {
+            status: 422,
+            body: {
+              ok: false,
+              error: { code: "VALIDATION_FAILED", message: "stop here", details: [], runId: "RUN-0002" },
+            },
+          }
         : undefined,
     );
     render(<App />);
@@ -174,6 +191,19 @@ describe("SENTINEL command center", () => {
         expect(named.length, `${page}: every ${role} has a name`).toBe(all.length);
       }
       expect(screen.getAllByRole("heading", { level: 2 }).length, `${page}: has section headings`).toBeGreaterThan(0);
+    }
+  });
+
+  it("has no axe accessibility violations on any page", async () => {
+    mockApi();
+    render(<App />);
+    await screen.findByText("All 3 active incident(s) fully resourced.");
+    for (const page of ["Overview", "Incidents", "Resources", "Agents", "Logistics", "Simulation", "Timeline"]) {
+      goTo(page);
+      // jsdom has no layout engine, so colour contrast cannot be computed here.
+      const result = await axe.run(document.body, { rules: { "color-contrast": { enabled: false } } });
+      const found = result.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`);
+      expect(found, `${page} axe violations`).toEqual([]);
     }
   });
 

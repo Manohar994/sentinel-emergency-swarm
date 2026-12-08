@@ -17,8 +17,9 @@
     "test": "npm run build:shared && npm run test --workspace=@sentinel/server && npm run test --workspace=@sentinel/web",
     "start": "npm run start --workspace=@sentinel/server",
     "fixtures": "npm run fixtures --workspace=@sentinel/server",
-    "lint": "biome lint",
-    "check": "npm run lint && npm run typecheck && npm test"
+    "lint": "biome check",
+    "check": "npm run lint && npm run typecheck && npm test",
+    "format": "biome check --write"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.10",

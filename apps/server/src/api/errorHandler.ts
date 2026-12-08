@@ -19,7 +19,8 @@ export function createErrorHandler(logger: Logger) {
       next(err);
       return;
     }
-    const status = typeof err === "object" && err !== null && "status" in err ? (err as { status?: number }).status : undefined;
+    const status =
+      typeof err === "object" && err !== null && "status" in err ? (err as { status?: number }).status : undefined;
     const type = typeof err === "object" && err !== null && "type" in err ? (err as { type?: string }).type : undefined;
     if (err instanceof SyntaxError && status === 400) {
       sendError(res, 400, "INVALID_JSON", "Invalid JSON payload");
@@ -54,7 +55,12 @@ export function createErrorHandler(logger: Logger) {
     }
     if (typeof status === "number" && status >= 400 && status < 500) {
       // Other client errors raised by middleware (e.g. a missing static asset → 404).
-      sendError(res, status, status === 404 ? "NOT_FOUND" : "BAD_REQUEST", status === 404 ? "Not found" : "Bad request");
+      sendError(
+        res,
+        status,
+        status === 404 ? "NOT_FOUND" : "BAD_REQUEST",
+        status === 404 ? "Not found" : "Bad request",
+      );
       return;
     }
     logger.error("unhandled error", { path: req.path, name: err instanceof Error ? err.name : typeof err });

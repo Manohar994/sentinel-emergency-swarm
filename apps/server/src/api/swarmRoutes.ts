@@ -1,12 +1,12 @@
-import { Router, type Request, type Response } from "express";
 import {
+  availableUnits,
   HistoryQuerySchema,
   IdParamSchema,
   IncidentReportSchema,
   RESOURCE_CATEGORIES,
   SimulationEventInputSchema,
-  availableUnits,
 } from "@sentinel/shared";
+import { type Request, type Response, Router } from "express";
 import { z } from "zod";
 import type { Logger } from "../observability/logger.js";
 import type { ExecutionResult, SwarmService } from "../services/swarmService.js";
@@ -26,7 +26,12 @@ const IncidentQuerySchema = z.object({
  * HTTP adapter over the SwarmService. Routes only parse/validate input and map results;
  * all decision logic lives in the agents.
  */
-export function createSwarmRouter(service: SwarmService, operatorGuard: Guard, mutationLimiter: Guard, logger: Logger): Router {
+export function createSwarmRouter(
+  service: SwarmService,
+  operatorGuard: Guard,
+  mutationLimiter: Guard,
+  logger: Logger,
+): Router {
   const router = Router();
   const mutate = [mutationLimiter, operatorGuard];
 
@@ -98,7 +103,13 @@ export function createSwarmRouter(service: SwarmService, operatorGuard: Guard, m
 
   router.post("/incidents", ...mutate, async (req, res) => {
     const report = IncidentReportSchema.parse(req.body);
-    respond(res, "incident.report", req.actor ?? "unknown", await service.reportIncident(report, req.actor ?? "unknown"), 201);
+    respond(
+      res,
+      "incident.report",
+      req.actor ?? "unknown",
+      await service.reportIncident(report, req.actor ?? "unknown"),
+      201,
+    );
   });
 
   router.post("/incidents/:id/resolve", ...mutate, async (req, res) => {
@@ -123,7 +134,10 @@ export function createSwarmRouter(service: SwarmService, operatorGuard: Guard, m
 
   router.get("/allocations", (req, res) => {
     const { status } = AllocationQuerySchema.parse(req.query);
-    sendOk(res, service.getState().allocations.filter((a) => status === "all" || a.status === status));
+    sendOk(
+      res,
+      service.getState().allocations.filter((a) => status === "all" || a.status === status),
+    );
   });
 
   router.get("/agents", (_req, res) => sendOk(res, service.getState().agents));
@@ -153,7 +167,12 @@ export function createSwarmRouter(service: SwarmService, operatorGuard: Guard, m
 
   router.post("/simulation/events", ...mutate, async (req, res) => {
     const input = SimulationEventInputSchema.parse(req.body);
-    respond(res, `simulation.${input.type}`, req.actor ?? "unknown", await service.simulate(input, req.actor ?? "unknown"));
+    respond(
+      res,
+      `simulation.${input.type}`,
+      req.actor ?? "unknown",
+      await service.simulate(input, req.actor ?? "unknown"),
+    );
   });
 
   router.post("/simulation/reset", ...mutate, async (req, res) => {

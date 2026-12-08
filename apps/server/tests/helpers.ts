@@ -1,10 +1,10 @@
-import { loadServerConfig, type ServerConfig, type ServerConfigInput } from "../src/config/env.js";
+import type { SwarmState } from "@sentinel/shared";
+import type { CoordinatorEvent } from "../src/agents/context.js";
 import { coordinate } from "../src/agents/orchestrator/coordinator.js";
 import { createBaseState, INITIAL_REPORTS } from "../src/agents/scenario.js";
-import type { CoordinatorEvent } from "../src/agents/context.js";
-import type { SwarmState } from "@sentinel/shared";
 import { buildApp } from "../src/app.js";
-import { InMemoryDatabaseAdapter, type DatabaseAdapter } from "../src/infrastructure/db/index.js";
+import { loadServerConfig, type ServerConfig, type ServerConfigInput } from "../src/config/env.js";
+import { type DatabaseAdapter, InMemoryDatabaseAdapter } from "../src/infrastructure/db/index.js";
 
 export function testConfig(overrides: Partial<ServerConfigInput> = {}): ServerConfig {
   return loadServerConfig({ NODE_ENV: "test", PORT: "3001", DB_ADAPTER: "memory", ...overrides } as ServerConfigInput);
@@ -17,7 +17,11 @@ export function fixedClock(start = Date.UTC(2026, 11, 8, 9, 0, 0)): () => string
 }
 
 export function initialState(now = fixedClock()): SwarmState {
-  const result = coordinate(createBaseState(), { type: "initial_assessment", reports: INITIAL_REPORTS }, { now: now(), actor: "test" });
+  const result = coordinate(
+    createBaseState(),
+    { type: "initial_assessment", reports: INITIAL_REPORTS },
+    { now: now(), actor: "test" },
+  );
   if (result.error) throw result.error;
   return result.state;
 }
@@ -35,6 +39,9 @@ export function applyAll(state: SwarmState, events: CoordinatorEvent[], now = fi
   return { state: current, runs };
 }
 
-export async function testApp(overrides: Partial<ServerConfigInput> = {}, db: DatabaseAdapter = new InMemoryDatabaseAdapter()) {
+export async function testApp(
+  overrides: Partial<ServerConfigInput> = {},
+  db: DatabaseAdapter = new InMemoryDatabaseAdapter(),
+) {
   return buildApp({ config: testConfig(overrides), db, now: fixedClock() });
 }

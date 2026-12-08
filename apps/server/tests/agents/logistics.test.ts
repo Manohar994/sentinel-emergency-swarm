@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
 import { availableUnits } from "@sentinel/shared";
+import { describe, expect, it } from "vitest";
 import { scoreCandidates, unmetRequirements } from "../../src/agents/logistics/logisticsAgent.js";
 import { CRITICAL_EMERGENCY_REPORT } from "../../src/agents/scenario.js";
 import { applyAll, initialState } from "../helpers.js";
@@ -18,14 +18,30 @@ describe("Logistics Allocation Agent", () => {
 
   it("prefers the closer depot when both can cover the need", () => {
     const state = initialState();
-    const collapse = { ...state.incidents[0]!, id: "TMP", location: CRITICAL_EMERGENCY_REPORT.location, junctionId: "J-S" };
+    const collapse = {
+      ...state.incidents[0]!,
+      id: "TMP",
+      location: CRITICAL_EMERGENCY_REPORT.location,
+      junctionId: "J-S",
+    };
     const [best] = scoreCandidates(state, collapse, "medical_kit", 10);
     expect(best?.depot.id).toBe("D-SUP"); // South Supply Depot sits at Market Junction
   });
 
   it("reports unmet requirements instead of over-committing", () => {
     const { state } = applyAll(initialState(), [
-      { type: "incident_reported", report: { type: "food_shortage", title: "Large relief camp", locationName: "Camp (fictional)", location: { lat: 13.05, lng: 80.21 }, affectedPopulation: 9000, urgency: 4, requirements: [{ category: "food_package", quantity: 900 }] } },
+      {
+        type: "incident_reported",
+        report: {
+          type: "food_shortage",
+          title: "Large relief camp",
+          locationName: "Camp (fictional)",
+          location: { lat: 13.05, lng: 80.21 },
+          affectedPopulation: 9000,
+          urgency: 4,
+          requirements: [{ category: "food_package", quantity: 900 }],
+        },
+      },
     ]);
     const camp = state.incidents.at(-1)!;
     expect(unmetRequirements(state, camp)).toEqual([{ category: "food_package", quantity: 650 }]);
@@ -36,7 +52,9 @@ describe("Logistics Allocation Agent", () => {
   });
 
   it("a new critical emergency preempts a lower-priority allocation (and keeps history)", () => {
-    const { state, runs } = applyAll(initialState(), [{ type: "new_critical_emergency", report: CRITICAL_EMERGENCY_REPORT }]);
+    const { state, runs } = applyAll(initialState(), [
+      { type: "new_critical_emergency", report: CRITICAL_EMERGENCY_REPORT },
+    ]);
     const collapse = state.incidents.find((i) => i.title.startsWith("Market overpass"))!;
     expect(collapse.priority?.level).toBe("critical");
     expect(unmetRequirements(state, collapse)).toEqual([]);
@@ -52,12 +70,25 @@ describe("Logistics Allocation Agent", () => {
     const power = state.incidents.find((i) => i.id === "INC-0003")!;
     expect(unmetRequirements(state, power)).toEqual([{ category: "personnel", quantity: 6 }]);
     // Flood (High) keeps its crew.
-    expect(state.allocations.some((a) => a.incidentId === "INC-0002" && a.category === "personnel" && a.status === "active")).toBe(true);
+    expect(
+      state.allocations.some((a) => a.incidentId === "INC-0002" && a.category === "personnel" && a.status === "active"),
+    ).toBe(true);
   });
 
   it("does not preempt for non-critical incidents", () => {
     const { state } = applyAll(initialState(), [
-      { type: "incident_reported", report: { type: "other", title: "Stadium crowd crush risk", locationName: "Stadium (fictional)", location: { lat: 13.09, lng: 80.22 }, affectedPopulation: 50000, urgency: 3, requirements: [{ category: "personnel", quantity: 10 }] } },
+      {
+        type: "incident_reported",
+        report: {
+          type: "other",
+          title: "Stadium crowd crush risk",
+          locationName: "Stadium (fictional)",
+          location: { lat: 13.09, lng: 80.22 },
+          affectedPopulation: 50000,
+          urgency: 3,
+          requirements: [{ category: "personnel", quantity: 10 }],
+        },
+      },
     ]);
     const stadium = state.incidents.at(-1)!;
     expect(stadium.priority?.level).not.toBe("critical");
@@ -70,7 +101,9 @@ describe("Logistics Allocation Agent", () => {
     const base = initialState();
     // Make 2 more personnel free so the critical incident needs only 2 from the donor (4 free + 2).
     const { state } = applyAll(base, [{ type: "new_critical_emergency", report }]);
-    const donorActive = state.allocations.filter((a) => a.incidentId === "INC-0003" && a.category === "personnel" && a.status === "active");
+    const donorActive = state.allocations.filter(
+      (a) => a.incidentId === "INC-0003" && a.category === "personnel" && a.status === "active",
+    );
     expect(donorActive.map((a) => a.quantity)).toEqual([4]);
     expect(donorActive[0]!.reason).toMatch(/Retained portion/);
   });

@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState } from "react";
 import L from "leaflet";
+import { useEffect, useRef, useState } from "react";
 import "leaflet/dist/leaflet.css";
-import { INCIDENT_TYPE_LABELS, type DashboardSnapshot, type GeoPoint } from "@sentinel/shared";
-import { Card } from "./ui";
+import { type DashboardSnapshot, type GeoPoint, INCIDENT_TYPE_LABELS } from "@sentinel/shared";
 import { PRIORITY_STYLE, priorityLabel, resourceLabel } from "../lib/format";
 import { t } from "../lib/i18n";
+import { Card } from "./ui";
 
 const DEPOT_COLOR = "#38bdf8";
 const ll = (p: GeoPoint): L.LatLngExpression => [p.lat, p.lng];
@@ -23,7 +23,10 @@ export function MapView({ snapshot }: { snapshot: DashboardSnapshot }) {
 
   useEffect(() => {
     if (!container.current || map.current) return;
-    const m = L.map(container.current, { zoomControl: true, scrollWheelZoom: false, keyboard: true }).setView([13.07, 80.23], 13);
+    const m = L.map(container.current, { zoomControl: true, scrollWheelZoom: false, keyboard: true }).setView(
+      [13.07, 80.23],
+      13,
+    );
     const tiles = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
       maxZoom: 18,
       // OSM tile usage policy requires a Referer header.
@@ -69,10 +72,14 @@ export function MapView({ snapshot }: { snapshot: DashboardSnapshot }) {
       const depot = depots.get(allocation.depotId);
       const incident = incidents.get(allocation.incidentId);
       if (!depot || !incident) continue;
-      const points = [ll(depot.location), ...allocation.route.path.flatMap((id) => {
+      const points = [
+        ll(depot.location),
+        ...allocation.route.path.flatMap((id) => {
           const junction = junctions.get(id);
           return junction ? [ll(junction.location)] : [];
-        }), ll(incident.location)];
+        }),
+        ll(incident.location),
+      ];
       const color = incident.priority ? PRIORITY_STYLE[incident.priority.level].hex : "#94a3b8";
       L.polyline(points, { color, weight: 2, opacity: 0.9, dashArray: allocation.route.usesDetour ? "6 6" : undefined })
         .bindTooltip(
@@ -129,12 +136,18 @@ export function MapView({ snapshot }: { snapshot: DashboardSnapshot }) {
         </p>
       </div>
       {tilesFailed && (
-        <p className="mt-2 text-xs text-amber-300">Basemap tiles could not be loaded; scenario overlays are still shown.</p>
+        <p className="mt-2 text-xs text-amber-300">
+          Basemap tiles could not be loaded; scenario overlays are still shown.
+        </p>
       )}
       <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-xs text-slate-300" aria-label="Map legend">
         {(["critical", "high", "medium", "low"] as const).map((level) => (
           <li key={level} className="flex items-center gap-1.5">
-            <span className="inline-block h-3 w-3 rounded-full" style={{ background: PRIORITY_STYLE[level].hex }} aria-hidden />
+            <span
+              className="inline-block h-3 w-3 rounded-full"
+              style={{ background: PRIORITY_STYLE[level].hex }}
+              aria-hidden
+            />
             {priorityLabel(level)} incident
           </li>
         ))}
@@ -155,6 +168,57 @@ export function MapView({ snapshot }: { snapshot: DashboardSnapshot }) {
           Delivery on detour (line colour = incident priority)
         </li>
       </ul>
+      <RouteList snapshot={snapshot} />
     </Card>
+  );
+}
+
+/** Text equivalent of the drawn routes, for screen-reader and keyboard users (and quick scanning). */
+export function RouteList({ snapshot }: { snapshot: DashboardSnapshot }) {
+  const { state } = snapshot;
+  const roadName = new Map(state.roads.map((r) => [r.id, r.name]));
+  const depotName = new Map(state.depots.map((d) => [d.id, d.name]));
+  const active = state.allocations.filter((a) => a.status === "active");
+  if (active.length === 0) return null;
+  return (
+    <details className="mt-4">
+      <summary className="cursor-pointer text-sm font-medium text-slate-200">
+        {t("Routes on the map")} ({active.length})
+      </summary>
+      <div className="mt-2 overflow-x-auto">
+        <table className="w-full min-w-[640px] text-xs">
+          <caption className="sr-only">{t("Routes on the map")}</caption>
+          <thead>
+            <tr className="text-left text-slate-400">
+              <th scope="col" className="py-1 pr-3 font-medium">
+                {t("Delivery")}
+              </th>
+              <th scope="col" className="py-1 pr-3 font-medium">
+                {t("Via")}
+              </th>
+              <th scope="col" className="py-1 text-right font-medium">
+                {t("Simulated ETA")}
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {active.map((a) => (
+              <tr key={a.id} className="border-t border-slate-800 text-slate-200">
+                <td className="py-1 pr-3">
+                  {a.quantity} {resourceLabel(a.category).toLowerCase()} · {depotName.get(a.depotId) ?? a.depotId} →{" "}
+                  {a.incidentId}
+                </td>
+                <td className="py-1 pr-3">
+                  {a.route.roadIds.map((id) => roadName.get(id) ?? id).join(" → ") || t("local access roads")}
+                </td>
+                <td className="py-1 text-right tabular-nums">
+                  {a.route.etaMinutes} min{a.route.usesDetour ? ` (${t("detour")})` : ""}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </details>
   );
 }

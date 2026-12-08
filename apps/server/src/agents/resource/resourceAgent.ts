@@ -1,17 +1,17 @@
 import {
-  RESOURCE_LABELS,
-  availableUnits,
   type Allocation,
   type AllocationStatus,
+  availableUnits,
   type Depot,
   type Incident,
   type InventoryLevel,
+  RESOURCE_LABELS,
   type ResourceCategory,
   type SwarmState,
 } from "@sentinel/shared";
 import { REUSABLE_CATEGORIES, SUITABILITY } from "../config.js";
+import { type AgentOutcome, type RunContext, recordChange } from "../context.js";
 import { DomainError } from "../errors.js";
-import { recordChange, type AgentOutcome, type RunContext } from "../context.js";
 import { compareByPriority } from "../triage/triageAgent.js";
 
 /**
@@ -86,7 +86,12 @@ export function closeAllocation(
  * When usable capacity (total − unavailable) drops below what is committed, release the
  * lowest-priority allocations from that depot/category until the ledger fits again.
  */
-export function enforceCapacity(ctx: RunContext, depot: Depot, category: ResourceCategory, cause: string): Allocation[] {
+export function enforceCapacity(
+  ctx: RunContext,
+  depot: Depot,
+  category: ResourceCategory,
+  cause: string,
+): Allocation[] {
   const level = getLevel(depot, category);
   const released: Allocation[] = [];
   const incidents = new Map(ctx.state.incidents.map((incident) => [incident.id, incident]));
@@ -211,7 +216,9 @@ export function runResourceAgent(ctx: RunContext): AgentOutcome {
     });
     decision = `Marked ${affected} unit(s) unavailable; ${released.length} allocation(s) released to stay within capacity`;
     if (affected < event.quantity) reasons.push(`Only ${affected} unit(s) were still in service.`);
-    reasons.push(`Released allocations: ${released.map((a) => a.id).join(", ") || "none — free stock absorbed the loss"}.`);
+    reasons.push(
+      `Released allocations: ${released.map((a) => a.id).join(", ") || "none — free stock absorbed the loss"}.`,
+    );
   } else if (event.type === "incident_resolved") {
     const incidentAllocations = state.allocations.filter(
       (a) => a.status === "active" && a.incidentId === event.incidentId,
@@ -223,7 +230,9 @@ export function runResourceAgent(ctx: RunContext): AgentOutcome {
         ctx,
         allocation,
         reusable ? "returned" : "consumed",
-        reusable ? "Incident resolved; reusable asset returned to depot" : "Incident resolved; consumables delivered and used",
+        reusable
+          ? "Incident resolved; reusable asset returned to depot"
+          : "Incident resolved; consumables delivered and used",
       );
       recordChange(ctx, {
         kind: "allocation_closed",

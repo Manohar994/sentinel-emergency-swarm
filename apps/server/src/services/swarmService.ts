@@ -1,9 +1,9 @@
 import {
-  availableUnits,
-  SIMULATION_DISCLAIMER,
   type AuthMode,
+  availableUnits,
   type DashboardSnapshot,
   type DashboardStats,
+  SIMULATION_DISCLAIMER,
   type SimulationEventInput,
   type SwarmRun,
   type SwarmState,
@@ -11,8 +11,8 @@ import {
 import { MAX_EVENTS_IN_STATE } from "../agents/config.js";
 import type { CoordinatorEvent } from "../agents/context.js";
 import type { DomainError } from "../agents/errors.js";
-import { coordinate, type CoordinatorResult } from "../agents/orchestrator/coordinator.js";
-import { createBaseState, CRITICAL_EMERGENCY_REPORT, INITIAL_REPORTS } from "../agents/scenario.js";
+import { type CoordinatorResult, coordinate } from "../agents/orchestrator/coordinator.js";
+import { CRITICAL_EMERGENCY_REPORT, createBaseState, INITIAL_REPORTS } from "../agents/scenario.js";
 import { ConcurrentUpdateError } from "../infrastructure/db/index.js";
 import type { SwarmRepository } from "../infrastructure/persistence/swarmRepository.js";
 
@@ -76,7 +76,11 @@ export class SwarmService {
     await this.serialize(async () => {
       if (await this.reload()) return;
       const base = createBaseState();
-      const result = coordinate(base, { type: "initial_assessment", reports: INITIAL_REPORTS }, { now: this.now(), actor: "system" });
+      const result = coordinate(
+        base,
+        { type: "initial_assessment", reports: INITIAL_REPORTS },
+        { now: this.now(), actor: "system" },
+      );
       if (result.error) throw result.error;
       try {
         await this.persist(null, result);
@@ -153,9 +157,15 @@ export class SwarmService {
   simulate(input: SimulationEventInput, actor: string): Promise<ExecutionResult> {
     switch (input.type) {
       case "new_critical_emergency":
-        return this.execute({ type: "new_critical_emergency", report: input.incident ?? CRITICAL_EMERGENCY_REPORT }, actor);
+        return this.execute(
+          { type: "new_critical_emergency", report: input.incident ?? CRITICAL_EMERGENCY_REPORT },
+          actor,
+        );
       case "road_closure":
-        return this.execute({ type: "road_closure", roadId: input.roadId, ...(input.reason ? { reason: input.reason } : {}) }, actor);
+        return this.execute(
+          { type: "road_closure", roadId: input.roadId, ...(input.reason ? { reason: input.reason } : {}) },
+          actor,
+        );
       case "depot_stock_out":
         return this.execute({ type: "depot_stock_out", depotId: input.depotId, category: input.category }, actor);
       case "resource_unavailable":

@@ -1,7 +1,7 @@
 import type { AgentId, AgentStatus, Depot, IncidentReport, Junction, Road, SwarmState } from "@sentinel/shared";
 import { ROAD_DISTANCE_FACTOR } from "./config.js";
-import { haversineKm, round } from "./geo.js";
 import { required } from "./errors.js";
+import { haversineKm, round } from "./geo.js";
 
 /**
  * SIMULATED demonstration scenario. Place names are fictional; coordinates are only used to
@@ -15,11 +15,18 @@ export const AGENT_PROFILES: Record<AgentId, { name: string; role: string }> = {
   resource: { name: "Resource Management Agent", role: "Owns depot inventory and prevents over-allocation" },
   route: { name: "Route Intelligence Agent", role: "Plans simulated routes, detours and delivery ETAs" },
   logistics: { name: "Logistics Allocation Agent", role: "Matches resources to incidents by score and constraints" },
-  monitoring: { name: "Monitoring & Reassessment Agent", role: "Detects disruptions, shortages and triggers reassessment" },
+  monitoring: {
+    name: "Monitoring & Reassessment Agent",
+    role: "Detects disruptions, shortages and triggers reassessment",
+  },
   coordinator: { name: "Swarm Coordinator", role: "Sequences agents, resolves conflicts, commits the response plan" },
 };
 
-const junction = (id: string, name: string, lat: number, lng: number): Junction => ({ id, name, location: { lat, lng } });
+const junction = (id: string, name: string, lat: number, lng: number): Junction => ({
+  id,
+  name,
+  location: { lat, lng },
+});
 
 export const SCENARIO_JUNCTIONS: Junction[] = [
   junction("J-NW", "Northgate Junction", 13.1, 80.2),
@@ -55,7 +62,12 @@ export function buildRoads(junctions: Junction[]): Road[] {
     name,
     from,
     to,
-    distanceKm: round(haversineKm(required(byId.get(from), `junction ${from}`).location, required(byId.get(to), `junction ${to}`).location) * ROAD_DISTANCE_FACTOR),
+    distanceKm: round(
+      haversineKm(
+        required(byId.get(from), `junction ${from}`).location,
+        required(byId.get(to), `junction ${to}`).location,
+      ) * ROAD_DISTANCE_FACTOR,
+    ),
     status: "open" as const,
     closureReason: null,
   }));

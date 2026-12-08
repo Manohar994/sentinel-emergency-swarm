@@ -1,5 +1,5 @@
-import { Router } from "express";
 import { HealthStatusSchema } from "@sentinel/shared";
+import { Router } from "express";
 import type { ServerConfig } from "../config/env.js";
 import type { DatabaseAdapter } from "../infrastructure/db/index.js";
 

@@ -1,6 +1,6 @@
 import type { DecisionChange, SwarmRun } from "@sentinel/shared";
-import { Badge } from "./ui";
 import { t } from "../lib/i18n";
+import { Badge } from "./ui";
 
 const KIND_LABEL: Record<DecisionChange["kind"], string> = {
   incident_registered: "Incident registered",
@@ -37,9 +37,14 @@ export function RunChanges({ run, limit }: { run: SwarmRun; limit?: number }) {
       ) : (
         <ul className="space-y-2">
           {changes.map((c) => (
-            <li key={`${c.kind}:${c.subjectId}:${c.before ?? ""}:${c.after ?? ""}`} className="rounded-lg bg-slate-950/50 px-3 py-2 text-sm">
+            <li
+              key={`${c.kind}:${c.subjectId}:${c.before ?? ""}:${c.after ?? ""}`}
+              className="rounded-lg bg-slate-950/50 px-3 py-2 text-sm"
+            >
               <div className="flex flex-wrap items-center gap-2">
-                <Badge className={KIND_TONE[c.kind] ?? "bg-slate-500/15 text-slate-300 ring-slate-500/30"}>{KIND_LABEL[c.kind]}</Badge>
+                <Badge className={KIND_TONE[c.kind] ?? "bg-slate-500/15 text-slate-300 ring-slate-500/30"}>
+                  {KIND_LABEL[c.kind]}
+                </Badge>
                 <span className="font-mono text-xs text-slate-400">{c.subjectId}</span>
               </div>
               {(c.before || c.after) && (
@@ -47,7 +52,9 @@ export function RunChanges({ run, limit }: { run: SwarmRun; limit?: number }) {
                   {c.before && <span className="text-slate-400 line-through decoration-slate-600">{c.before}</span>}
                   {c.before && c.after && (
                     <>
-                      <span aria-hidden className="mx-1 text-slate-500">→</span>
+                      <span aria-hidden className="mx-1 text-slate-500">
+                        →
+                      </span>
                       <span className="sr-only"> changed to </span>
                     </>
                   )}
@@ -58,7 +65,9 @@ export function RunChanges({ run, limit }: { run: SwarmRun; limit?: number }) {
             </li>
           ))}
           {limit && run.changes.length > limit && (
-            <li className="text-xs text-slate-400">+{run.changes.length - limit} more change(s) in the Decision Timeline.</li>
+            <li className="text-xs text-slate-400">
+              +{run.changes.length - limit} more change(s) in the Decision Timeline.
+            </li>
           )}
         </ul>
       )}

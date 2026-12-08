@@ -89,7 +89,7 @@ Six specialised agents, one Swarm Coordinator, one shared, consistent picture.
 ## Slide 8 — Built to be trusted
 
 * TypeScript end to end; deterministic, explainable rules, no black box.
-* 94 server and 13 web automated tests, including random event sequences that check stock is never
+* 94 server and 17 web automated tests, including random event sequences that check stock is never
   negative or over-allocated, and concurrent requests.
 * Validation, rate limiting, security headers, operator token mode, audit log.
 * Redis persistence keeps several serverless instances consistent.

@@ -1,8 +1,8 @@
-import { useState } from "react";
 import type { AgentId, DashboardSnapshot, SwarmRun } from "@sentinel/shared";
-import { Badge, Card, EmptyState } from "./ui";
+import { useState } from "react";
 import { formatTime } from "../lib/format";
 import { t } from "../lib/i18n";
+import { Badge, Card, EmptyState } from "./ui";
 
 const STATE_STYLE = {
   idle: { label: "Idle — last run OK", className: "bg-emerald-500/15 text-emerald-300 ring-emerald-500/40", icon: "✓" },
@@ -28,6 +28,7 @@ export function AgentActivity({ snapshot, history }: { snapshot: DashboardSnapsh
         Agents execute synchronously inside each coordinator run on the server; the status below is read from the
         recorded executions, not animated.
       </p>
+      <h2 className="text-base font-semibold text-slate-50">{t("Agent status")}</h2>
       <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         {snapshot.state.agents.map((agent) => {
           const st =
@@ -36,20 +37,34 @@ export function AgentActivity({ snapshot, history }: { snapshot: DashboardSnapsh
               : STATE_STYLE[agent.state];
           const step = lastStep(agent.id);
           return (
-            <li key={agent.id} className={`rounded-xl border bg-slate-900/70 p-4 ${agent.id === "coordinator" ? "border-sky-700/60" : "border-slate-800"}`}>
+            <li
+              key={agent.id}
+              className={`rounded-xl border bg-slate-900/70 p-4 ${agent.id === "coordinator" ? "border-sky-700/60" : "border-slate-800"}`}
+            >
               <div className="flex items-start justify-between gap-2">
                 <h3 className="text-sm font-semibold text-slate-50">{agent.name}</h3>
-                <Badge className={st.className}><span aria-hidden>{st.icon}</span>{st.label}</Badge>
+                <Badge className={st.className}>
+                  <span aria-hidden>{st.icon}</span>
+                  {st.label}
+                </Badge>
               </div>
               <p className="mt-1 text-xs text-slate-400">{agent.role}</p>
               <dl className="mt-3 grid grid-cols-2 gap-1 text-xs">
                 <dt className="text-slate-500">{t("Executions")}</dt>
                 <dd className="tabular-nums text-slate-200">{agent.runs}</dd>
                 <dt className="text-slate-500">{t("Last run")}</dt>
-                <dd className="text-slate-200">{agent.lastRunId ?? "—"} · {formatTime(agent.lastRunAt)}</dd>
+                <dd className="text-slate-200">
+                  {agent.lastRunId ?? "—"} · {formatTime(agent.lastRunAt)}
+                </dd>
               </dl>
-              <p className="mt-2 text-xs text-slate-300"><span className="text-slate-500">{t("Last decision:")}</span> {agent.lastSummary ?? "—"}</p>
-              {agent.lastError && <p className="mt-2 text-xs text-red-300" role="status">Error: {agent.lastError}</p>}
+              <p className="mt-2 text-xs text-slate-300">
+                <span className="text-slate-500">{t("Last decision:")}</span> {agent.lastSummary ?? "—"}
+              </p>
+              {agent.lastError && (
+                <p className="mt-2 text-xs text-red-300" role="status">
+                  Error: {agent.lastError}
+                </p>
+              )}
               {step?.reasons[0] && <p className="mt-2 line-clamp-3 text-xs text-slate-400">Why: {step.reasons[0]}</p>}
             </li>
           );
@@ -87,15 +102,25 @@ export function AgentActivity({ snapshot, history }: { snapshot: DashboardSnapsh
               <li key={step.seq} className="rounded-lg bg-slate-950/50 p-3">
                 <div className="flex flex-wrap items-center gap-2 text-sm">
                   <span className="font-mono text-xs text-slate-500">{String(step.seq).padStart(2, "0")}</span>
-                  <span className="font-semibold text-slate-100">{snapshot.state.agents.find((a) => a.id === step.agentId)?.name}</span>
+                  <span className="font-semibold text-slate-100">
+                    {snapshot.state.agents.find((a) => a.id === step.agentId)?.name}
+                  </span>
                   <span className="text-xs text-slate-400">· {step.phase}</span>
-                  <span className={`ml-auto text-xs font-medium uppercase ${STEP_STYLE[step.status]}`}>{step.status}</span>
+                  <span className={`ml-auto text-xs font-medium uppercase ${STEP_STYLE[step.status]}`}>
+                    {step.status}
+                  </span>
                 </div>
-                <p className="mt-1 text-xs text-slate-400"><span className="text-slate-500">{t("Received:")}</span> {step.input}</p>
-                <p className="mt-1 text-sm text-slate-100"><span className="text-xs text-slate-500">{t("Decided:")}</span> {step.decision}</p>
+                <p className="mt-1 text-xs text-slate-400">
+                  <span className="text-slate-500">{t("Received:")}</span> {step.input}
+                </p>
+                <p className="mt-1 text-sm text-slate-100">
+                  <span className="text-xs text-slate-500">{t("Decided:")}</span> {step.decision}
+                </p>
                 {step.reasons.length > 0 && (
                   <ul className="mt-1 list-disc space-y-0.5 pl-5 text-xs text-slate-400">
-                    {step.reasons.map((r) => <li key={r}>{r}</li>)}
+                    {step.reasons.map((r) => (
+                      <li key={r}>{r}</li>
+                    ))}
                   </ul>
                 )}
               </li>

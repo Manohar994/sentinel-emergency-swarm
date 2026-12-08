@@ -31,15 +31,7 @@ export type ResourceCategory = (typeof RESOURCE_CATEGORIES)[number];
 export const LIFE_SAFETY_RISKS = ["none", "moderate", "severe"] as const;
 export type LifeSafetyRisk = (typeof LIFE_SAFETY_RISKS)[number];
 
-export const AGENT_IDS = [
-  "intake",
-  "triage",
-  "resource",
-  "route",
-  "logistics",
-  "monitoring",
-  "coordinator",
-] as const;
+export const AGENT_IDS = ["intake", "triage", "resource", "route", "logistics", "monitoring", "coordinator"] as const;
 export type AgentId = (typeof AGENT_IDS)[number];
 
 export const INCIDENT_TYPE_LABELS: Record<IncidentType, string> = {
@@ -102,11 +94,7 @@ export interface PriorityAssessment {
 }
 
 export type IncidentStatus = "active" | "resolved";
-export type ServiceStatus =
-  | "awaiting_resources"
-  | "partially_allocated"
-  | "fully_allocated"
-  | "resolved";
+export type ServiceStatus = "awaiting_resources" | "partially_allocated" | "fully_allocated" | "resolved";
 
 export interface Incident {
   id: string;
@@ -177,12 +165,7 @@ export interface RoutePlan {
   simulated: true;
 }
 
-export type AllocationStatus =
-  | "active"
-  | "invalidated"
-  | "preempted"
-  | "returned"
-  | "consumed";
+export type AllocationStatus = "active" | "invalidated" | "preempted" | "returned" | "consumed";
 
 export interface EtaRevision {
   runId: string;

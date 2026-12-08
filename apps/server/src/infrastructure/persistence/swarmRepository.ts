@@ -1,12 +1,4 @@
-import type {
-  Allocation,
-  Depot,
-  EventRecord,
-  Incident,
-  Road,
-  SwarmRun,
-  SwarmState,
-} from "@sentinel/shared";
+import type { Allocation, Depot, EventRecord, Incident, Road, SwarmRun, SwarmState } from "@sentinel/shared";
 import type { DatabaseAdapter, WriteOperation } from "../db/index.js";
 
 /** Small document holding only the state version, read cheaply to detect changes by other instances. */
