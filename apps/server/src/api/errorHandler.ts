@@ -2,7 +2,7 @@ import type { NextFunction, Request, Response } from "express";
 import { ZodError } from "zod";
 import { DomainError } from "../agents/errors.js";
 import type { Logger } from "../observability/logger.js";
-import { PersistenceError } from "../services/swarmService.js";
+import { ConcurrentModificationError, PersistenceError } from "../services/swarmService.js";
 import { sendError } from "./http.js";
 
 export const DOMAIN_STATUS: Record<DomainError["code"], number> = {
@@ -41,6 +41,10 @@ export function createErrorHandler(logger: Logger) {
     }
     if (err instanceof DomainError) {
       sendError(res, DOMAIN_STATUS[err.code], err.code, err.message, { details: err.details });
+      return;
+    }
+    if (err instanceof ConcurrentModificationError) {
+      sendError(res, 409, "CONCURRENT_UPDATE", err.message);
       return;
     }
     if (err instanceof PersistenceError) {

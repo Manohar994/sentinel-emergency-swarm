@@ -30,6 +30,19 @@ export function createSwarmRouter(service: SwarmService, operatorGuard: Guard, m
   const router = Router();
   const mutate = [mutationLimiter, operatorGuard];
 
+  // Reads first catch up with commits made by other instances sharing the store. If the store
+  // is briefly unreachable, serve the last known state rather than failing the dashboard.
+  router.use(async (req, _res, next) => {
+    if (req.method === "GET") {
+      try {
+        await service.sync();
+      } catch {
+        logger.error("state sync failed; serving cached state");
+      }
+    }
+    next();
+  });
+
   /** Map an execution result: committed → 2xx, rejected run → mapped 4xx with the run id. */
   function respond(res: Response, action: string, actor: string, result: ExecutionResult, successStatus = 200): void {
     logger.audit({

@@ -2,14 +2,24 @@ import type { ServerConfig } from "../../config/env.js";
 import type { DatabaseAdapter } from "./adapter.js";
 import { createFirestoreDatabaseAdapter } from "./firestoreAdapter.js";
 import { InMemoryDatabaseAdapter } from "./inMemoryAdapter.js";
+import { RedisRestDatabaseAdapter } from "./redisAdapter.js";
 
-export type { DatabaseAdapter, DatabaseAdapterKind, WriteOperation } from "./adapter.js";
+export type { CommitPrecondition, DatabaseAdapter, DatabaseAdapterKind, WriteOperation } from "./adapter.js";
+export { ConcurrentUpdateError } from "./adapter.js";
 export { InMemoryDatabaseAdapter } from "./inMemoryAdapter.js";
 export { FirestoreDatabaseAdapter } from "./firestoreAdapter.js";
+export { RedisRestDatabaseAdapter } from "./redisAdapter.js";
 
 export async function createDatabaseAdapter(config: ServerConfig): Promise<DatabaseAdapter> {
   if (config.DB_ADAPTER === "memory") {
     return new InMemoryDatabaseAdapter();
+  }
+  if (config.DB_ADAPTER === "redis") {
+    return new RedisRestDatabaseAdapter({
+      url: config.REDIS_REST_URL!,
+      token: config.REDIS_REST_TOKEN!,
+      prefix: config.REDIS_KEY_PREFIX,
+    });
   }
   return createFirestoreDatabaseAdapter({
     projectId: config.GCP_PROJECT_ID,

@@ -382,8 +382,8 @@ export type AuthMode = "token" | "open-development" | "open-demo";
 export interface SystemInfo {
   simulation: true;
   disclaimer: string;
-  databaseAdapter: "memory" | "firestore";
-  persistence: "process-memory" | "firestore";
+  databaseAdapter: "memory" | "firestore" | "redis";
+  persistence: "process-memory" | "firestore" | "redis";
   authMode: AuthMode;
   environment: "development" | "test" | "production";
 }

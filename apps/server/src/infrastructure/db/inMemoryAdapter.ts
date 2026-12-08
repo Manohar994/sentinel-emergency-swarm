@@ -1,4 +1,4 @@
-import type { DatabaseAdapter, WriteOperation } from "./adapter.js";
+import { ConcurrentUpdateError, type CommitPrecondition, type DatabaseAdapter, type WriteOperation } from "./adapter.js";
 
 /**
  * In-memory development DatabaseAdapter.
@@ -41,7 +41,13 @@ export class InMemoryDatabaseAdapter implements DatabaseAdapter {
     return bucket.delete(id);
   }
 
-  async commit(operations: WriteOperation[]): Promise<void> {
+  async commit(operations: WriteOperation[], precondition?: CommitPrecondition): Promise<void> {
+    if (precondition) {
+      const current = this.store.get(precondition.collection)?.get(precondition.id) ?? null;
+      if (JSON.stringify(current) !== JSON.stringify(precondition.expected ?? null)) {
+        throw new ConcurrentUpdateError();
+      }
+    }
     // Stage on a copy, then swap: a failure part-way through leaves the store untouched.
     const staged = new Map<string, Map<string, unknown>>();
     for (const [name, bucket] of this.store) staged.set(name, new Map(bucket));

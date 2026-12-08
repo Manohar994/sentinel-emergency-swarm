@@ -9,6 +9,11 @@ import type {
 } from "@sentinel/shared";
 import type { DatabaseAdapter, WriteOperation } from "../db/index.js";
 
+/** Small document holding only the state version, read cheaply to detect changes by other instances. */
+export interface VersionDoc {
+  version: number;
+}
+
 /**
  * Maps SwarmState onto database collections:
  *   meta/state  — version, id counters, junctions, alerts, agent status, response plan
@@ -35,6 +40,12 @@ export class SwarmRepository {
 
   ping(): Promise<boolean> {
     return this.db.ping();
+  }
+
+  /** Version of the committed state in the store, or null when nothing is stored yet. */
+  async storedVersion(): Promise<number | null> {
+    const doc = await this.db.get<VersionDoc>("meta", "version");
+    return doc?.version ?? null;
   }
 
   async load(eventLimit: number): Promise<SwarmState | null> {
@@ -85,12 +96,18 @@ export class SwarmRepository {
       plan: next.plan,
     };
     ops.push({ type: "set", collection: "meta", id: "state", value: meta });
+    ops.push({ type: "set", collection: "meta", id: "version", value: { version: next.version } satisfies VersionDoc });
     ops.push({ type: "set", collection: "events", id: event.id, value: event });
     ops.push({ type: "set", collection: "runs", id: run.id, value: run });
     return ops;
   }
 
+  /**
+   * Atomic commit guarded by the stored version: it only applies if nobody else committed since
+   * `previous` was loaded (throws ConcurrentUpdateError otherwise).
+   */
   async commit(previous: SwarmState | null, next: SwarmState, run: SwarmRun, event: EventRecord): Promise<void> {
-    await this.db.commit(this.diff(previous, next, run, event));
+    const expected: VersionDoc | null = previous ? { version: previous.version } : null;
+    await this.db.commit(this.diff(previous, next, run, event), { collection: "meta", id: "version", expected });
   }
 }

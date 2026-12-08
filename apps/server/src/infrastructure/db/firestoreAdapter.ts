@@ -87,6 +87,8 @@ export class FirestoreDatabaseAdapter implements DatabaseAdapter {
   /**
    * Commits through Firestore WriteBatch (atomic). Coordinator runs stay far below the batch
    * limit; only an exceptionally large reset is split into several batches.
+   * The optimistic precondition is not enforced here: Firestore deployments run a single
+   * coordinator instance (Cloud Run --max-instances 1).
    */
   async commit(operations: WriteOperation[]): Promise<void> {
     for (let start = 0; start < operations.length; start += FIRESTORE_BATCH_LIMIT) {

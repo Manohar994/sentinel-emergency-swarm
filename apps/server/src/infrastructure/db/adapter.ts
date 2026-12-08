@@ -1,4 +1,4 @@
-export type DatabaseAdapterKind = "memory" | "firestore";
+export type DatabaseAdapterKind = "memory" | "firestore" | "redis";
 
 /** One document write inside an atomic commit. */
 export type WriteOperation =
@@ -22,5 +22,23 @@ export interface DatabaseAdapter {
    * The swarm service commits each coordinator run through this method so a failure can
    * never leave allocations and inventory half-written.
    */
-  commit(operations: WriteOperation[]): Promise<void>;
+  commit(operations: WriteOperation[], precondition?: CommitPrecondition): Promise<void>;
+}
+
+/**
+ * Optimistic-concurrency guard: the commit only applies if document `collection/id` currently
+ * equals `expected` (JSON-compared; `null` means "must not exist"). Otherwise the adapter throws
+ * ConcurrentUpdateError and writes nothing. Used when several stateless instances share a store.
+ */
+export interface CommitPrecondition {
+  collection: string;
+  id: string;
+  expected: unknown;
+}
+
+export class ConcurrentUpdateError extends Error {
+  constructor() {
+    super("State was changed by another instance");
+    this.name = "ConcurrentUpdateError";
+  }
 }

@@ -62,16 +62,26 @@ by the coordinator from these executions; there is no client-side animation of a
 `{total, allocated, unavailable}`; available is derived), junctions, roads, allocations (with
 route, ETA history and closing reason), alerts, agent statuses, event log, response plan.
 
-Collections (prefix `FIRESTORE_COLLECTION_PREFIX`, default `sentinel_`):
+Collections (prefix `FIRESTORE_COLLECTION_PREFIX`, default `sentinel_`; Redis: `REDIS_KEY_PREFIX`, default `sentinel:`):
 
 | Collection | Documents |
 |---|---|
 | `meta/state` | version, counters, junctions, alerts, agents, plan |
+| `meta/version` | `{version}` — the optimistic-concurrency check |
 | `incidents/{INC-…}` `depots/{D-…}` `roads/{R-…}` `allocations/{ALC-…}` | one per entity |
 | `events/{EVT-…}` | timeline entries |
 | `runs/{RUN-…}` | full decision history with execution traces |
 
 * **InMemoryDatabaseAdapter** — default; `commit` stages on a copy and swaps.
+* **RedisRestDatabaseAdapter** — Upstash REST API over `fetch` (no SDK). One hash per
+  collection (`REDIS_KEY_PREFIX` + collection; field = id, value = JSON). `commit` runs one Lua
+  script that checks the precondition and applies every write atomically.
+* **Optimistic concurrency** — `meta/version` holds the committed state version. Every commit
+  carries the expected previous version; a mismatch raises `ConcurrentUpdateError`. Before each
+  mutation the service compares the stored version with its own and reloads if another instance
+  moved ahead; a lost race is retried up to 3 times, then answered with 409
+  `CONCURRENT_UPDATE`. GET requests call a throttled `sync()` (≤ one version read per 500 ms) so
+  readers on other instances see new runs.
 * **FirestoreDatabaseAdapter** — `@google-cloud/firestore` loaded lazily; `WriteBatch` commits
   (atomic up to 450 writes; a normal run writes ~5–20); Application Default Credentials only.
 * On startup the service loads persisted state or seeds the initial scenario via an
@@ -137,6 +147,13 @@ limiting; Leaflet/Recharts need `style-src 'unsafe-inline'`.
 
 ## 8. Deployment
 
-Single Docker image (`Dockerfile`, multi-stage, Node 22 slim, non-root) on Google Cloud Run with
-`--max-instances 1`. `PORT` from the environment; `TRUST_PROXY=1`. See README §17 for exact
-commands.
+**Vercel (current).** The SPA is served from Vercel's CDN (`apps/web/dist`); `vercel.json`
+rewrites `/api/*` to `api/index.mjs`, a Node function that imports the compiled server
+(`apps/server/dist/app.js`), builds the Express app once per instance with `serveWeb: false`, and
+strips the `?path=` parameter the rewrite adds. State lives in Upstash Redis (free plan via the
+Vercel integration) so any number of instances share it; without a store, each instance runs its
+own in-memory demo. Static security headers (CSP, nosniff, frame denial) come from `vercel.json`.
+
+**Cloud Run (alternative).** Single Docker image (`Dockerfile`, multi-stage, Node 22 slim,
+non-root) with `--max-instances 1`. `PORT` from the environment; `TRUST_PROXY=1`. See README §17
+for exact commands.

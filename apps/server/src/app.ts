@@ -23,6 +23,11 @@ export interface AppDependencies {
   now?: () => string;
   /** Override the static frontend directory (tests). */
   webDistDir?: string;
+  /**
+   * Serve the built frontend from Express. Defaults to true in production. Set false where a
+   * CDN serves the static files (Vercel), so the function only handles /api.
+   */
+  serveWeb?: boolean;
 }
 
 export interface BuiltApp {
@@ -43,7 +48,7 @@ export async function buildApp(deps: AppDependencies = {}): Promise<BuiltApp> {
     ...(deps.now ? { now: deps.now } : {}),
   });
   await service.initialize();
-  const app = createApp({ config, db, service, logger, webDistDir: deps.webDistDir });
+  const app = createApp({ config, db, service, logger, webDistDir: deps.webDistDir, serveWeb: deps.serveWeb });
   return { app, service, config, db };
 }
 
@@ -53,9 +58,10 @@ interface CreateAppInput {
   service: SwarmService;
   logger: Logger;
   webDistDir?: string | undefined;
+  serveWeb?: boolean | undefined;
 }
 
-export function createApp({ config, db, service, logger, webDistDir }: CreateAppInput): Express {
+export function createApp({ config, db, service, logger, webDistDir, serveWeb }: CreateAppInput): Express {
   const app = express();
   app.disable("x-powered-by");
   app.set("trust proxy", config.TRUST_PROXY);
@@ -122,7 +128,7 @@ export function createApp({ config, db, service, logger, webDistDir }: CreateApp
     sendError(res, 404, "NOT_FOUND", "API route not found");
   });
 
-  if (config.NODE_ENV === "production" || webDistDir) {
+  if (serveWeb ?? (config.NODE_ENV === "production" || webDistDir !== undefined)) {
     const currentDir = path.dirname(fileURLToPath(import.meta.url));
     const distDir = webDistDir ?? path.resolve(currentDir, "../../web/dist");
     const indexHtmlPath = path.join(distDir, "index.html");
