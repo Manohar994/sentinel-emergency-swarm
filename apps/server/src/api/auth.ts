@@ -33,6 +33,7 @@ declare module "express-serve-static-core" {
  */
 export function requireOperator(config: ServerConfig, logger: Logger) {
   const mode = resolveAuthMode(config);
+  const expected = config.ADMIN_API_TOKEN ?? ""; // token mode implies it is set (see resolveAuthMode)
   return (req: Request, res: Response, next: NextFunction): void => {
     if (mode !== "token") {
       req.actor = mode === "open-demo" ? "public-demo" : "local-developer";
@@ -46,7 +47,7 @@ export function requireOperator(config: ServerConfig, logger: Logger) {
       sendError(res, 401, "UNAUTHORIZED", "Operator token required for this action");
       return;
     }
-    if (!tokenMatches(config.ADMIN_API_TOKEN!, match[1]!.trim())) {
+    if (!tokenMatches(expected, (match[1] ?? "").trim())) {
       logger.audit({ action: `${req.method} ${req.baseUrl}${req.path}`, actor: "anonymous", outcome: "denied", detail: "invalid token" });
       sendError(res, 403, "FORBIDDEN", "Operator token is not valid");
       return;

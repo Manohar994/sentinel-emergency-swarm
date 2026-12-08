@@ -50,7 +50,7 @@ export function AgentActivity({ snapshot, history }: { snapshot: DashboardSnapsh
               </dl>
               <p className="mt-2 text-xs text-slate-300"><span className="text-slate-500">{t("Last decision:")}</span> {agent.lastSummary ?? "—"}</p>
               {agent.lastError && <p className="mt-2 text-xs text-red-300" role="status">Error: {agent.lastError}</p>}
-              {step && step.reasons[0] && <p className="mt-2 line-clamp-3 text-xs text-slate-400">Why: {step.reasons[0]}</p>}
+              {step?.reasons[0] && <p className="mt-2 line-clamp-3 text-xs text-slate-400">Why: {step.reasons[0]}</p>}
             </li>
           );
         })}
@@ -95,7 +95,7 @@ export function AgentActivity({ snapshot, history }: { snapshot: DashboardSnapsh
                 <p className="mt-1 text-sm text-slate-100"><span className="text-xs text-slate-500">{t("Decided:")}</span> {step.decision}</p>
                 {step.reasons.length > 0 && (
                   <ul className="mt-1 list-disc space-y-0.5 pl-5 text-xs text-slate-400">
-                    {step.reasons.map((r, i) => <li key={i}>{r}</li>)}
+                    {step.reasons.map((r) => <li key={r}>{r}</li>)}
                   </ul>
                 )}
               </li>

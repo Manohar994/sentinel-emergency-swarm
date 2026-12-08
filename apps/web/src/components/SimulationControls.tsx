@@ -107,7 +107,7 @@ export function SimulationControls({ snapshot, pending, feedback, onDismiss, onS
             )}
             {feedback.details && (
               <ul className="mt-2 list-disc pl-5 text-xs text-red-200">
-                {feedback.details.map((d, i) => <li key={i}>{d.path ? `${d.path}: ` : ""}{d.message}</li>)}
+                {feedback.details.map((d) => <li key={`${d.path}:${d.message}`}>{d.path ? `${d.path}: ` : ""}{d.message}</li>)}
               </ul>
             )}
           </div>

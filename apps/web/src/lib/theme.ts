@@ -34,7 +34,7 @@ export function applyTheme(theme: Theme, persist = false): void {
       /* ignore */
     }
   }
-  listeners.forEach((listener) => listener());
+  for (const listener of listeners) listener();
 }
 
 function subscribe(listener: () => void): () => void {

@@ -30,6 +30,7 @@ const SafeText = (min: number, max: number) =>
     .min(min)
     .max(max)
     // Reject control characters; the UI renders text safely but logs/exports should stay clean.
+    // biome-ignore lint/suspicious/noControlCharactersInRegex: matching control characters is the point of this check.
     .refine((value) => !/[\u0000-\u001f\u007f]/.test(value), "Text contains control characters");
 
 /** Raw incident report accepted by the Incident Intake Agent. */

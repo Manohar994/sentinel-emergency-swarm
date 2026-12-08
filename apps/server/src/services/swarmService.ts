@@ -10,7 +10,7 @@ import {
 } from "@sentinel/shared";
 import { MAX_EVENTS_IN_STATE } from "../agents/config.js";
 import type { CoordinatorEvent } from "../agents/context.js";
-import { DomainError } from "../agents/errors.js";
+import type { DomainError } from "../agents/errors.js";
 import { coordinate, type CoordinatorResult } from "../agents/orchestrator/coordinator.js";
 import { createBaseState, CRITICAL_EMERGENCY_REPORT, INITIAL_REPORTS } from "../agents/scenario.js";
 import { ConcurrentUpdateError } from "../infrastructure/db/index.js";

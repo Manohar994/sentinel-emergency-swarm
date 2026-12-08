@@ -24,19 +24,18 @@ export function IncidentBoard({ snapshot, onResolve, pending }: {
       title={t("Live incident board")}
       subtitle={t("Simulated incidents ordered by the Triage Agent's priority score")}
       actions={
-        <div role="radiogroup" aria-label="Filter incidents" className="flex rounded-lg border border-slate-700 p-0.5 text-xs">
+        <fieldset className="flex rounded-lg border border-slate-700 p-0.5 text-xs">
+          <legend className="sr-only">Filter incidents</legend>
           {(["active", "resolved", "all"] as const).map((f) => (
-            <button
+            <label
               key={f}
-              role="radio"
-              aria-checked={filter === f}
-              onClick={() => setFilter(f)}
-              className={`rounded-md px-2.5 py-1 capitalize focus-visible:outline-2 focus-visible:outline-sky-400 ${filter === f ? "bg-slate-700 text-slate-50" : "text-slate-400 hover:text-slate-200"}`}
+              className={`cursor-pointer rounded-md px-2.5 py-1 capitalize has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-sky-400 ${filter === f ? "bg-slate-700 text-slate-50" : "text-slate-400 hover:text-slate-200"}`}
             >
+              <input type="radio" name="incident-filter" value={f} checked={filter === f} onChange={() => setFilter(f)} className="sr-only" />
               {f}
-            </button>
+            </label>
           ))}
-        </div>
+        </fieldset>
       }
     >
       {incidents.length === 0 ? (

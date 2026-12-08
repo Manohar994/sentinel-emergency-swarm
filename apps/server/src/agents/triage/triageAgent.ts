@@ -20,6 +20,7 @@ import {
   URGENCY_POINTS_PER_LEVEL,
 } from "../config.js";
 import { recordChange, type AgentOutcome, type RunContext } from "../context.js";
+import { required } from "../errors.js";
 
 /**
  * Agent 2 — Triage & Priority Agent.
@@ -172,7 +173,12 @@ export function runTriageAgent(ctx: RunContext): AgentOutcome {
     decision:
       active.length === 0
         ? "No active incidents to prioritise"
-        : `Priority order: ${ordered.map((i) => `${i.id} (${PRIORITY_LABELS[i.priority!.level]} ${i.priority!.score})`).join(" > ")}${changed ? `; ${changed} assessment(s) new or changed` : "; no priority changes"}`,
+        : `Priority order: ${ordered.map((i) => `${i.id} (${describePriority(i.priority)})`).join(" > ")}${changed ? `; ${changed} assessment(s) new or changed` : "; no priority changes"}`,
     reasons,
   };
+}
+
+function describePriority(priority: Incident["priority"]): string {
+  const p = required(priority, "incident priority");
+  return `${PRIORITY_LABELS[p.level]} ${p.score}`;
 }

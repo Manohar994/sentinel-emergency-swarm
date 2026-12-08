@@ -1,6 +1,7 @@
 import type { AgentId, AgentStatus, Depot, IncidentReport, Junction, Road, SwarmState } from "@sentinel/shared";
 import { ROAD_DISTANCE_FACTOR } from "./config.js";
 import { haversineKm, round } from "./geo.js";
+import { required } from "./errors.js";
 
 /**
  * SIMULATED demonstration scenario. Place names are fictional; coordinates are only used to
@@ -54,7 +55,7 @@ export function buildRoads(junctions: Junction[]): Road[] {
     name,
     from,
     to,
-    distanceKm: round(haversineKm(byId.get(from)!.location, byId.get(to)!.location) * ROAD_DISTANCE_FACTOR),
+    distanceKm: round(haversineKm(required(byId.get(from), `junction ${from}`).location, required(byId.get(to), `junction ${to}`).location) * ROAD_DISTANCE_FACTOR),
     status: "open" as const,
     closureReason: null,
   }));

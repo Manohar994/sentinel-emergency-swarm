@@ -15,7 +15,7 @@ import {
 } from "@sentinel/shared";
 import { MAX_EVENTS_IN_STATE } from "../config.js";
 import { formatId, type AgentOutcome, type CoordinatorEvent, type RunContext } from "../context.js";
-import { DomainError } from "../errors.js";
+import { DomainError, required } from "../errors.js";
 import { runIntakeAgent } from "../intake/intakeAgent.js";
 import { committedTo, runLogisticsAgent, unmetRequirements } from "../logistics/logisticsAgent.js";
 import { runMonitoringAlerts, runMonitoringReassessment } from "../monitoring/monitoringAgent.js";
@@ -113,7 +113,7 @@ export function verifyConsistency(state: SwarmState): void {
     ids.add(allocation.id);
     if (allocation.status !== "active") continue;
     const incident = incidents.get(allocation.incidentId);
-    if (!incident || incident.status !== "active") {
+    if (incident?.status !== "active") {
       throw new DomainError("INVARIANT_VIOLATION", `Active allocation ${allocation.id} targets an inactive incident`);
     }
     if (!allocation.route.feasible) {
@@ -297,7 +297,7 @@ export function coordinate(previous: SwarmState, event: CoordinatorEvent, option
     // Roll back: keep only id counters (ids stay unique) and agent error status.
     const rolledBack: SwarmState = structuredClone(previous);
     rolledBack.counters = { ...previous.counters, run: counters.run, event: counters.event };
-    const failedStep = steps[steps.length - 1]!;
+    const failedStep = required(steps.at(-1), "failed pipeline step");
     updateAgent(rolledBack, failure.agentId, runId, options.now, failedStep, failure.error.message);
     const record = makeEvent(" — rejected, no changes applied");
     rolledBack.events = [...rolledBack.events, record].slice(-MAX_EVENTS_IN_STATE);
@@ -339,7 +339,7 @@ export function coordinate(previous: SwarmState, event: CoordinatorEvent, option
       status: "committed",
       steps,
       changes: ctx.changes,
-      summary: summarize(description, ctx.changes, draft.plan!),
+      summary: summarize(description, ctx.changes, required(draft.plan, "response plan")),
       error: null,
     },
   };

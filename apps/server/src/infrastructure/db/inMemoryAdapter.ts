@@ -15,7 +15,7 @@ export class InMemoryDatabaseAdapter implements DatabaseAdapter {
 
   async get<T>(collection: string, id: string): Promise<T | null> {
     const bucket = this.store.get(collection);
-    if (!bucket || !bucket.has(id)) {
+    if (!bucket?.has(id)) {
       return null;
     }
     return structuredClone(bucket.get(id)) as T;

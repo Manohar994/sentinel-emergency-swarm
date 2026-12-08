@@ -412,7 +412,7 @@ export function setLang(lang: Lang, persist = false): void {
       /* ignore */
     }
   }
-  listeners.forEach((listener) => listener());
+  for (const listener of listeners) listener();
 }
 
 /** Translate an English UI string into the current language (falls back to English). */

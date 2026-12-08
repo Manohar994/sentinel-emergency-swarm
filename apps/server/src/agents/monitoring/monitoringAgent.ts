@@ -28,7 +28,7 @@ export function runMonitoringReassessment(ctx: RunContext): AgentOutcome {
   for (const allocation of state.allocations.filter((a) => a.status === "active")) {
     const incident = state.incidents.find((i) => i.id === allocation.incidentId);
     let why: string | null = null;
-    if (!incident || incident.status !== "active") {
+    if (incident?.status !== "active") {
       why = `Incident ${allocation.incidentId} is no longer active.`;
     } else if (!allocation.route.feasible) {
       why = `Delivery no longer feasible: ${allocation.route.reason}`;

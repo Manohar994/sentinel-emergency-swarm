@@ -15,9 +15,11 @@ export async function createDatabaseAdapter(config: ServerConfig): Promise<Datab
     return new InMemoryDatabaseAdapter();
   }
   if (config.DB_ADAPTER === "redis") {
+    // loadServerConfig already rejects DB_ADAPTER=redis without both values.
+    if (!config.REDIS_REST_URL || !config.REDIS_REST_TOKEN) throw new Error("DB_ADAPTER=redis requires REDIS_REST_URL and REDIS_REST_TOKEN");
     return new RedisRestDatabaseAdapter({
-      url: config.REDIS_REST_URL!,
-      token: config.REDIS_REST_TOKEN!,
+      url: config.REDIS_REST_URL,
+      token: config.REDIS_REST_TOKEN,
       prefix: config.REDIS_KEY_PREFIX,
     });
   }

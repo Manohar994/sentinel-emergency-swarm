@@ -16,9 +16,12 @@
     "typecheck": "npm run build:shared && npm run typecheck --workspace=@sentinel/server && npm run typecheck --workspace=@sentinel/web",
     "test": "npm run build:shared && npm run test --workspace=@sentinel/server && npm run test --workspace=@sentinel/web",
     "start": "npm run start --workspace=@sentinel/server",
-    "fixtures": "npm run fixtures --workspace=@sentinel/server"
+    "fixtures": "npm run fixtures --workspace=@sentinel/server",
+    "lint": "biome lint",
+    "check": "npm run lint && npm run typecheck && npm test"
   },
   "devDependencies": {
+    "@biomejs/biome": "2.6.10",
     "concurrently": "10.1.0",
     "typescript": "7.0.2",
     "vitest": "5.1.2"

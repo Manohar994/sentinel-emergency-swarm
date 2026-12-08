@@ -40,7 +40,7 @@ function fakeFirestore() {
         delete: (ref) => ops.push(() => data.delete((ref as unknown as { path: string }).path)),
         async commit() {
           commits += 1;
-          ops.forEach((op) => op());
+          for (const op of ops) op();
         },
       };
     },

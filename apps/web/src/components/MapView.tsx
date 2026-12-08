@@ -11,11 +11,12 @@ const ll = (p: GeoPoint): L.LatLngExpression => [p.lat, p.lng];
 
 /** Escape text before it is placed in Leaflet tooltip HTML. */
 function esc(text: string): string {
-  return text.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+  const entities: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
+  return text.replace(/[&<>"']/g, (c) => entities[c] ?? c);
 }
 
 export function MapView({ snapshot }: { snapshot: DashboardSnapshot }) {
-  const container = useRef<HTMLDivElement>(null);
+  const container = useRef<HTMLElement>(null);
   const map = useRef<L.Map | null>(null);
   const layer = useRef<L.LayerGroup | null>(null);
   const [tilesFailed, setTilesFailed] = useState(false);
@@ -68,7 +69,10 @@ export function MapView({ snapshot }: { snapshot: DashboardSnapshot }) {
       const depot = depots.get(allocation.depotId);
       const incident = incidents.get(allocation.incidentId);
       if (!depot || !incident) continue;
-      const points = [ll(depot.location), ...allocation.route.path.map((id) => ll(junctions.get(id)!.location)), ll(incident.location)];
+      const points = [ll(depot.location), ...allocation.route.path.flatMap((id) => {
+          const junction = junctions.get(id);
+          return junction ? [ll(junction.location)] : [];
+        }), ll(incident.location)];
       const color = incident.priority ? PRIORITY_STYLE[incident.priority.level].hex : "#94a3b8";
       L.polyline(points, { color, weight: 2, opacity: 0.9, dashArray: allocation.route.usesDetour ? "6 6" : undefined })
         .bindTooltip(
@@ -115,10 +119,9 @@ export function MapView({ snapshot }: { snapshot: DashboardSnapshot }) {
       subtitle={t("Simulated positions and routes drawn on an OpenStreetMap basemap — not live GPS or traffic data")}
     >
       <div className="relative">
-        <div
+        <section
           ref={container}
           className="h-[480px] w-full overflow-hidden rounded-lg border border-slate-800 bg-slate-950"
-          role="region"
           aria-label="Map of simulated incidents, depots, routes and road closures. Details are also listed on the Incidents, Resources and Logistics pages."
         />
         <p className="pointer-events-none absolute right-2 top-2 z-[400] rounded bg-slate-950/85 px-2 py-1 text-[11px] font-medium text-amber-200">

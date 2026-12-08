@@ -203,8 +203,9 @@ npm run dev
 ## 15. Testing
 
 ```bash
+npm run lint        # Biome lint (recommended rules, incl. accessibility)
 npm run typecheck   # strict TypeScript across shared, server, web
-npm test            # 91 server tests + 10 web tests
+npm test            # 91 server tests + 11 web tests
 ```
 
 Coverage highlights: every agent; coordinator sequence, data passing, rollback, conflict detection,

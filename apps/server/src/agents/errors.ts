@@ -18,3 +18,15 @@ export class DomainError extends Error {
     this.name = "DomainError";
   }
 }
+
+/**
+ * Narrow a value the engine guarantees to exist (an id resolved from its own state). If the
+ * guarantee is ever broken, fail the run with an INVARIANT_VIOLATION instead of crashing on
+ * `undefined` later; the coordinator rolls the draft back.
+ */
+export function required<T>(value: T | null | undefined, what: string): T {
+  if (value === null || value === undefined) {
+    throw new DomainError("INVARIANT_VIOLATION", `Missing ${what}`);
+  }
+  return value;
+}

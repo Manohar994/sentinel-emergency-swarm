@@ -43,7 +43,7 @@ export function Overview({ snapshot }: { snapshot: DashboardSnapshot }) {
 
       <div className="grid gap-6 xl:grid-cols-2">
         <Card id="priority-queue" title={t("Priority queue")} subtitle={t("Incidents in the order the swarm serves them")}>
-          {plan && plan.entries.length ? (
+          {plan?.entries.length ? (
             <ol className="space-y-2">
               {plan.entries.map((e) => (
                 <li key={e.incidentId} className="flex items-center gap-3 rounded-lg bg-slate-950/50 px-3 py-2">

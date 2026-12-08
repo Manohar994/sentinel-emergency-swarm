@@ -77,9 +77,7 @@ export function App() {
               <h1 className="text-sm font-semibold text-slate-50 sm:text-base">{t("Autonomous Emergency Response & Supply Chain Swarm")}</h1>
             </div>
           </div>
-          <p className="hidden text-xs italic text-slate-400 lg:block">{t("One emergency. Multiple intelligent agents. One coordinated response.")}</p>
-          <LanguageSelect />
-          <ThemeToggle />
+          <p className="hidden text-xs italic text-slate-400 2xl:block">{t("One emergency. Multiple intelligent agents. One coordinated response.")}</p>
           {snapshot && (
             <div className="ml-auto flex flex-wrap items-center gap-3 text-xs" role="status" aria-label="System status">
               {snapshot.state.plan && (
@@ -92,6 +90,10 @@ export function App() {
               <span className="text-slate-400">Store: {snapshot.system.persistence}</span>
             </div>
           )}
+          <div className={`flex items-center gap-2 ${snapshot ? "" : "ml-auto"}`}>
+            <LanguageSelect />
+            <ThemeToggle />
+          </div>
         </div>
         <div className="border-t border-amber-500/20 bg-amber-500/5 px-4 py-1.5 text-center text-[11px] text-amber-200">
           {t("Simulation only — all incidents, depots, stock, positions and travel times are simulated. Not a real emergency dispatch service.")}
@@ -188,7 +190,7 @@ function ThemeToggle() {
       onClick={toggle}
       aria-label={`Switch to ${next} mode`}
       title={`Switch to ${next} mode`}
-      className="order-last inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs font-medium text-slate-200 hover:bg-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"
+      className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs font-medium text-slate-200 hover:bg-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"
     >
       <span aria-hidden>{theme === "dark" ? "☀" : "☾"}</span>
       {t(theme === "dark" ? "Light mode" : "Dark mode")}
@@ -199,7 +201,7 @@ function ThemeToggle() {
 function LanguageSelect() {
   const lang = useLang();
   return (
-    <label className="order-last inline-flex items-center gap-1.5 text-xs text-slate-300">
+    <label className="inline-flex items-center gap-1.5 text-xs text-slate-300">
       <span aria-hidden>🌐</span>
       <span className="sr-only">{t("Language")}</span>
       <select

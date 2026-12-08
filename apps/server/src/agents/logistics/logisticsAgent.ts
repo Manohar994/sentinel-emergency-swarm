@@ -16,6 +16,7 @@ import { recordChange, type AgentOutcome, type RunContext } from "../context.js"
 import { closeAllocation, reserve, suitability } from "../resource/resourceAgent.js";
 import { planRoute } from "../route/routeAgent.js";
 import { compareByPriority, priorityRank } from "../triage/triageAgent.js";
+import { required } from "../errors.js";
 
 /**
  * Agent 5 — Logistics Allocation Agent.
@@ -117,8 +118,8 @@ function preempt(ctx: RunContext, requester: Incident, category: ResourceCategor
       return !!donor && priorityRank(donor) > priorityRank(requester);
     })
     .map((a) => {
-      const depot = state.depots.find((d) => d.id === a.depotId)!;
-      return { allocation: a, donor: incidents.get(a.incidentId)!, depot, route: planRoute(state, depot, requester, category) };
+      const depot = required(state.depots.find((d) => d.id === a.depotId), `depot ${a.depotId}`);
+      return { allocation: a, donor: required(incidents.get(a.incidentId), `incident ${a.incidentId}`), depot, route: planRoute(state, depot, requester, category) };
     })
     .filter((d) => d.route.feasible)
     .sort(
@@ -133,7 +134,7 @@ function preempt(ctx: RunContext, requester: Incident, category: ResourceCategor
     if (remaining <= 0) break;
     const take = Math.min(allocation.quantity, remaining);
     const keep = allocation.quantity - take;
-    const why = `Critical incident ${requester.id} (score ${requester.priority?.score}) outranks ${donor.id} (${PRIORITY_LABELS[donor.priority!.level]}, score ${donor.priority?.score}) and no free ${RESOURCE_LABELS[category].toLowerCase()} remained.`;
+    const why = `Critical incident ${requester.id} (score ${requester.priority?.score}) outranks ${donor.id} (${PRIORITY_LABELS[required(donor.priority, `priority of ${donor.id}`).level]}, score ${donor.priority?.score}) and no free ${RESOURCE_LABELS[category].toLowerCase()} remained.`;
     closeAllocation(ctx, allocation, "preempted", why);
     recordChange(ctx, {
       kind: "allocation_preempted",

@@ -143,7 +143,10 @@ describe("Swarm Coordinator", () => {
 describe("Critical business invariants under random event sequences", () => {
   function lcg(seed: number) {
     let s = seed;
-    return () => (s = (s * 1664525 + 1013904223) % 2 ** 32) / 2 ** 32;
+    return () => {
+      s = (s * 1664525 + 1013904223) % 2 ** 32;
+      return s / 2 ** 32;
+    };
   }
   const pick = <T,>(r: () => number, xs: readonly T[]) => xs[Math.floor(r() * xs.length)]!;
 

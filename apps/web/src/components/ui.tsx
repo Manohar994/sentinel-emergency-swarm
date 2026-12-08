@@ -73,6 +73,7 @@ export function Meter({ value, label, color = "#338ced" }: { value: number; labe
   const pct = Math.max(0, Math.min(100, Math.round(value)));
   return (
     <div className="flex items-center gap-2" >
+      {/* biome-ignore lint/a11y/useSemanticElements: a styled bar; the ARIA meter role gives the same semantics as <meter>. */}
       <div
         role="meter"
         aria-label={label}

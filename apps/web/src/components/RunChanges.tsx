@@ -36,8 +36,8 @@ export function RunChanges({ run, limit }: { run: SwarmRun; limit?: number }) {
         <p className="text-xs text-slate-400">{t("No decisions changed in this run.")}</p>
       ) : (
         <ul className="space-y-2">
-          {changes.map((c, i) => (
-            <li key={`${c.subjectId}-${i}`} className="rounded-lg bg-slate-950/50 px-3 py-2 text-sm">
+          {changes.map((c) => (
+            <li key={`${c.kind}:${c.subjectId}:${c.before ?? ""}:${c.after ?? ""}`} className="rounded-lg bg-slate-950/50 px-3 py-2 text-sm">
               <div className="flex flex-wrap items-center gap-2">
                 <Badge className={KIND_TONE[c.kind] ?? "bg-slate-500/15 text-slate-300 ring-slate-500/30"}>{KIND_LABEL[c.kind]}</Badge>
                 <span className="font-mono text-xs text-slate-400">{c.subjectId}</span>
@@ -45,7 +45,12 @@ export function RunChanges({ run, limit }: { run: SwarmRun; limit?: number }) {
               {(c.before || c.after) && (
                 <p className="mt-1 text-slate-200">
                   {c.before && <span className="text-slate-400 line-through decoration-slate-600">{c.before}</span>}
-                  {c.before && c.after && <span aria-label="changed to" className="mx-1 text-slate-500">→</span>}
+                  {c.before && c.after && (
+                    <>
+                      <span aria-hidden className="mx-1 text-slate-500">→</span>
+                      <span className="sr-only"> changed to </span>
+                    </>
+                  )}
                   {c.after && <span>{c.after}</span>}
                 </p>
               )}
