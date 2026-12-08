@@ -85,6 +85,8 @@ export function createApp({ config, db, service, logger, webDistDir, serveWeb }:
         },
       },
       crossOriginEmbedderPolicy: false,
+      // OpenStreetMap tile servers require a Referer (tile usage policy); send the origin only.
+      referrerPolicy: { policy: "strict-origin-when-cross-origin" },
     }),
   );
 

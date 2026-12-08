@@ -24,6 +24,8 @@ export function MapView({ snapshot }: { snapshot: DashboardSnapshot }) {
     const m = L.map(container.current, { zoomControl: true, scrollWheelZoom: false, keyboard: true }).setView([13.07, 80.23], 13);
     const tiles = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
       maxZoom: 18,
+      // OSM tile usage policy requires a Referer header.
+      referrerPolicy: "strict-origin-when-cross-origin",
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
     });
     tiles.on("tileerror", () => setTilesFailed(true));
