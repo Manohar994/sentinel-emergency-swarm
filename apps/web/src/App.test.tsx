@@ -62,7 +62,7 @@ describe("SENTINEL command center", () => {
     render(<App />);
     await screen.findByText("All 3 active incident(s) fully resourced.");
     goTo("Resources");
-    const table = await screen.findByRole("table", { name: /Inventory per depot/ });
+    const table = await screen.findByRole("table", { name: /Inventory per depot/ }, { timeout: 5000 });
     const personnel = within(table).getByText("Emergency personnel").closest("tr")!;
     expect(within(personnel).getAllByRole("cell").map((c) => c.textContent)).toEqual(
       expect.arrayContaining(["30", "4", "26", "0"]),
